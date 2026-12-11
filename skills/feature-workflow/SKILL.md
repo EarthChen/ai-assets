@@ -10,7 +10,7 @@ description: "Use before changing code that adds or alters behavior (feature, fi
 - You are starting a new feature or fix and need the full pipeline: plan → TDD → simplify → review → commit.
 - You need the user-run planning commands (`/grill-with-docs`, `/to-spec`, `/to-tickets`), the model-invoked workflow skills (`grilling`, `domain-modeling`, `tdd`, the mattpocock `code-review` skill; each loads per the global "加载 Skill" rule), the `code-simplifier` / `refactor-cleaner` agents, or the manual `code-simplify` / `refactor-clean` skills.
 - For commit-message and PR conventions, load the `git-workflow` skill.
-- A mechanical diff skips this pipeline (no TDD, simplifier, or two-axis review): go straight to `git-workflow`. The `code-quality-gate` fast lane (Review standards) defines and verifies it.
+- A mechanical or prose-only diff skips this pipeline (no TDD, simplifier, or two-axis review): go straight to `git-workflow`. The `code-quality-gate` lanes (Review standards) define and verify it.
 
 > This skill covers the feature development process that happens before git operations; the `git-workflow` skill covers the git operations.
 
@@ -36,7 +36,7 @@ Planning, TDD, and code review use workflow skills, not sub-agents. Only the use
    - `code-simplify` and `refactor-clean` are the human-invoked skills wrapping these two agents; the pipeline itself dispatches the agents (the user fires those skills)
 
 4. **Code Review**
-   - Immediately after writing code, load the mattpocock `code-review` skill (Claude Code name: `mattpocock-skills:code-review`) for the Standards + Spec axes
+   - Immediately after writing code, review the diff. The `code-quality-gate` lanes (Review standards) route it: a small diff is reviewed inline by the main agent; otherwise load the mattpocock `code-review` skill (Claude Code name: `mattpocock-skills:code-review`) for the Standards + Spec axes
    - Address every Spec finding; fix or explicitly justify each Standards finding
    - Answer these about the diff before you call it reviewed. Standards review does not catch them, and the user has asked each one by hand:
      - Data access: does a new or changed query scan a whole table, run once per item in a loop, or add a call that a cheaper existing one covers?
