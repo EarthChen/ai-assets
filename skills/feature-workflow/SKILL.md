@@ -10,6 +10,7 @@ description: "Use before changing code that adds or alters behavior (feature, fi
 - You are starting a new feature or fix and need the full pipeline: plan → TDD → simplify → review → commit.
 - You need the user-run planning commands (`/grill-with-docs`, `/to-spec`, `/to-tickets`), the model-invoked workflow skills (`grilling`, `domain-modeling`, `tdd`, the mattpocock `code-review` skill; each loads per the global "加载 Skill" rule), the `code-simplifier` / `refactor-cleaner` agents, or the manual `code-simplify` / `refactor-clean` skills.
 - For commit-message and PR conventions, load the `git-workflow` skill.
+- A mechanical diff skips this pipeline (no TDD, simplifier, or two-axis review): go straight to `git-workflow`. The `code-quality-gate` fast lane (Review standards) defines and verifies it.
 
 > This skill covers the feature development process that happens before git operations; the `git-workflow` skill covers the git operations.
 

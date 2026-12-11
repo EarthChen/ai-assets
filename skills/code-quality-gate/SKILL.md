@@ -42,6 +42,8 @@ Troubleshooting failures: diagnose by loading the `diagnosing-bugs` skill → ch
 - Before merging a PR / MR
 - Step 4 of the `feature-workflow` skill
 
+**Mechanical diff fast lane:** a diff made only of submodule pin bumps, dependency/lockfile updates, version bumps, and regenerated build output is a **mechanical diff**. At every trigger above, its review is inline integration verification instead of the two-axis skill or sub-agents: run the project's full verification command, plus the integration check the bump needs (a vendor skill bump: run the install, then check links and wrapper overrides against the new upstream content). Record the checks and their results as the review evidence. A diff that also edits authored source is not mechanical: review the authored part as usual.
+
 **Security review triggers — STOP and use the `code-reviewer` agent when the diff touches any of:** authentication or authorization, cryptography, payment or financial logic, secrets or credentials handling, handling of user-supplied input (request parameters, uploads, URLs, file paths, shell arguments), SQL built from strings. Other diffs need no security dispatch.
 
 When the diff handles requests, user input, or data access (even without a dispatch trigger), check the items that apply:
