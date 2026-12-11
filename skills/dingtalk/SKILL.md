@@ -8,6 +8,11 @@ disable-model-invocation: true
 
 本机已装 `dws`(Homebrew `dingtalk-workspace-cli`)。未认证时,先让用户执行 `dws auth login`。
 
+## 补充事实（三方 skill 未覆盖）
+
+- 本地 md 含 ```mermaid 围栏块时,`doc +import` 导入后围栏转为「文本绘图」卡片,在线文档内可渲染、可编辑;钉盘 md 原文件预览不渲染。导入后回读正文确认卡片存在。
+- 目标 URL 类型不明(文档/钉盘文件夹/知识库节点)时,先 `+inspect` 消歧,再按消歧结果选 shortcut 与查 Schema,禁止在消歧前预查 Schema。
+
 ## 文件命名约定
 
 上传、导入或导出到钉盘的文件,本地暂存名即最终名:用业务文档标题作文件名(可读中文名 + 原扩展名,如 `UserPunishmentHit ES 迁移 · 完整设计文档.html`)。用户明确指定名称时用用户名。上传后再 rename 仅作纠错兜底,不作常规流程。
