@@ -44,7 +44,7 @@ def _load_third_party_plugins() -> list[dict]:
 # so a submodule upgrade self-heals on the next install run).
 # An optional `install.cli.update` list names the shell commands that
 # refresh the skill's local CLI runtime dependency (dws, playwright-cli,
-# the momo-tools CLIs, herdr); they run on every manual-skills pass,
+# the momo-tools CLIs); they run on every manual-skills pass,
 # `{source}` expands to the resolved source dir, and a failure is logged
 # without aborting the remaining skills.
 #
