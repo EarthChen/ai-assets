@@ -9,10 +9,6 @@
 	path = vendor/understand-anything
 	url = git@github.com:EarthChen/Understand-Anything.git
 	sparse = true
-[submodule "vendor/herdr-skill"]
-	path = vendor/herdr-skill
-	url = git@github.com:herdrdev/herdr.git
-	sparse = true
 [submodule "vendor/playwright-cli"]
 	path = vendor/playwright-cli
 	url = git@github.com:microsoft/playwright-cli.git

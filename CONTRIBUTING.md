@@ -111,7 +111,7 @@ Settings → Rules, Skills, Subagents: when ON, Cursor recursively scans `~/.cla
 
 - **AGENTS.md**: `_dist/pi/AGENTS.md` (global-instructions + common rules, same embed as Codex; pi loads it from `~/.pi/agent/` at startup — no 32KB limit) → `~/.pi/agent/AGENTS.md`, **full overwrite** (repo is the single source of truth; my-pi-agent's own project docs live in that repo's CLAUDE.md)
 - **Skills**: self-owned skills (`skills/*`) symlinked into `~/.agents/skills/` by the shared install step on every `install` run — the Agent Skills standard dir, read by pi, Cursor and Codex; same dir as the third-party links from `install.py manual` (mattpocock, anysearch, ...). Not registered via `settings.json`. `install_pi` removes self-owned links from `~/.pi/agent/skills/` (left by older installs) so pi loads each skill once; vendor links and real directories stay
-- **pi-only skills**: `pi/skills/*` symlinked into `~/.pi/agent/skills/` — pi reads that dir and no other harness does, and it sits outside the plugin-root `skills/`, so these skills load exclusively on pi. Currently: none (`herdr-orchestration` moved to root `skills/` — it went multi-platform: orchestrator AND workers can run on pi, Claude Code, or Codex, mixed pools allowed)
+- **pi-only skills**: `pi/skills/*` symlinked into `~/.pi/agent/skills/` — pi reads that dir and no other harness does, and it sits outside the plugin-root `skills/`, so these skills load exclusively on pi. Currently: none
 - **Agents**: `agents/*.md` symlinked into `~/.pi/agent/agents/` — pi-subagents' `discoverAgents()` scans that user dir (alongside its builtins scout/reviewer/worker/...) and loads `*.md` with YAML frontmatter. Repo agent frontmatter only sets `name` + `description`; `model` and `tools` are intentionally omitted so pi-subagents inherits the parent session's model and grants the default tool set. Verify with `/subagents-doctor` + `subagent({ action: "list" })` after install.
 - **pi-only agents**: `pi/agents/*.md` symlinked into the same `~/.pi/agent/agents/` dir — they sit outside the plugin-root `agents/` that Claude auto-scans and outside the `./agents/` path Cursor's manifest declares, so these load exclusively on pi. Currently: `Explore.md`
 - **NOT deployed**: MCP (pi covers playwright etc. via its own extensions — no `mcp.json` sync), separate rules files (embedded in AGENTS.md; language conventions via `skills/<lang>-development` on demand)
@@ -135,7 +135,6 @@ The third-party sets declared with an `install` object are **NOT plugin-distribu
 | **mattpocock-skills** | `vendor/mattpocock-skills` | `generate.from+field` (reads upstream `plugin.json` skills list, 27 skills) | `~/.agents/skills/` |
 | **understand-anything** | `vendor/understand-anything` | `generate.scan_dir` (scans `understand-anything-plugin/skills/` for SKILL.md subdirs, 11 skills — upstream `plugin.json` has no skills list) | `~/.agents/skills/` + `~/.claude/skills/` (via `extra_links`) |
 | **anysearch** | `vendor/anysearch-skill` | `links` (explicit list, single skill) | `~/.claude/skills/anysearch` + `~/.agents/skills/anysearch` |
-| **herdr** | `vendor/herdr-skill` | `generate.scan_dir` (scans `skills/` — sparse submodule pinned to the single herdr skill) | `~/.agents/skills/` + `~/.claude/skills/` (via `extra_links`) |
 | **playwright-cli** | `vendor/playwright-cli` | `generate.scan_dir` (scans `skills/` — single playwright-cli skill) | `~/.agents/skills/` + `~/.claude/skills/` (via `extra_links`) |
 | **yao-meta-skill** | `vendor/yao-meta-skill` | `links` (explicit list, single skill at repo root) | `~/.claude/skills/yao-meta-skill` + `~/.agents/skills/yao-meta-skill` |
 | **momo-tools** | `vendor/momo-tools` | `generate.scan_dir` (scans `skills/` — single momo-tools skill; private upstream) | `~/.agents/skills/` + `~/.claude/skills/` (via `extra_links`) |
@@ -144,7 +143,7 @@ The third-party sets declared with an `install` object are **NOT plugin-distribu
 
 `install.py manual <name>` remains as a single-skill reinstall entry point. All four platforms (Claude, Codex, Cursor, pi) follow these symlinks correctly; no per-platform workaround needed. Adding a third-party skill = adding a `third-party.json` entry with an `install` object (choose `links` for single-skill repos, `generate.from+field` if upstream declares a skill list, `generate.scan_dir` if it doesn't, `source` alone for a submodule that must be checked out but links no skill; add `frontmatter` keys to have the installer inject them into each linked skill's YAML frontmatter, idempotently) — no `install.py` code change. See `third-party.schema.json` for the `install`/`installConfig`/`generateConfig` schema.
 
-**CLI runtime dependencies** (`install.cli.update`, 2026-11-17 起)：skills whose runtime needs a CLI installed outside this repo declare shell commands there — `dingtalk-workspace-cli` → `brew upgrade dingtalk-workspace-cli`、`momo-tools` → `uv tool install --force --editable {source}`、`playwright-cli` → `pnpm add -g @playwright/cli`、`herdr` → `brew upgrade herdr`. Every manual-skills pass (`install.py install` 或 `manual <name>`) runs them after the symlinks; `{source}` expands to the resolved source dir (local_source 优先，与 skill 链接同源，momo-tools 因此保持 editable 安装不被覆盖)。命令失败只记 `ERROR` 不中断：机器上可能没有 brew tap 或私有仓库，symlink 必须照常落位。新增 CLI 依赖 skill 时把更新命令写进 `install.cli.update` 即可，同样无需改代码。
+**CLI runtime dependencies** (`install.cli.update`, 2026-11-17 起)：skills whose runtime needs a CLI installed outside this repo declare shell commands there — `dingtalk-workspace-cli` → `brew upgrade dingtalk-workspace-cli`、`momo-tools` → `uv tool install --force --editable {source}`、`playwright-cli` → `pnpm add -g @playwright/cli`. Every manual-skills pass (`install.py install` 或 `manual <name>`) runs them after the symlinks; `{source}` expands to the resolved source dir (local_source 优先，与 skill 链接同源，momo-tools 因此保持 editable 安装不被覆盖)。命令失败只记 `ERROR` 不中断：机器上可能没有 brew tap 或私有仓库，symlink 必须照常落位。新增 CLI 依赖 skill 时把更新命令写进 `install.cli.update` 即可，同样无需改代码。
 
 **Name-collision guard**: `install_manual_skills` runs after the self-owned links, so it skips any third-party link whose name matches a `skills/<name>` dir and logs `ERROR` (e.g. upstream show-me vs the self-owned `skills/show-me`). Rename one of them or drop it from `third-party.json`.
 
@@ -172,12 +171,6 @@ The third-party sets declared with an `install` object are **NOT plugin-distribu
 Not plugin-distributed for the same reason as anysearch: runtime files (`system.json`, generated graphs under `.understand-anything/`) must survive across sessions outside the read-only plugin cache.
 
 **Upgrade:** `git submodule update --remote vendor/understand-anything` (tracks upstream main, not release tags). Symlinks need no update — content flows through automatically.
-
-### herdr-skill
-
-The [herdr](https://github.com/badlogic/herdr) terminal-multiplexer control skill, pinned as a **sparse submodule** at `vendor/herdr-skill` (tracks upstream, checks out only the single skill). Same symlink distribution as the other sets; gives Claude/Codex/Cursor/pi the `herdr` CLI etiquette without vendoring the whole upstream repo.
-
-**Upgrade:** `git submodule update --remote vendor/herdr-skill`. Symlinks flow automatically. The `herdr` binary itself is a homebrew/core formula and a runtime dependency of the skill; `install.cli.update` runs `brew upgrade herdr` on every manual-skills pass.
 
 ### yao-meta-skill
 

@@ -46,4 +46,4 @@ Cut the feature branch in the lightest place that keeps the tree safe:
 1. **`git switch -c <branch>`** when `HEAD` is at the default branch's tip, even if the tree holds unrelated uncommitted changes. They ride along; Commit stages only this change's paths. After the merge, `git switch` back to the starting branch: the unrelated changes ride along again.
 2. **A worktree** when `switch` would conflict (the default branch moved), when the current branch must stay as it is, or for parallel agents, a hotfix beside work in progress, or a risky experiment.
 
-Worktree mechanics (Herdr or plain git, placement, dependencies, removal): [references/worktrees.md](references/worktrees.md).
+Worktree mechanics (placement, dependencies, removal): [references/worktrees.md](references/worktrees.md).

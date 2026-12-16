@@ -33,7 +33,6 @@ ai-assets/
 │   ├── mattpocock-skills/     # mattpocock/skills 工程技能库 (27 skills)
 │   ├── anysearch-skill/       # anysearch CLI 搜索技能
 │   ├── understand-anything/   # 代码库知识图谱理解 (11 skills)
-│   ├── herdr-skill/           # Herdr 终端复用器控制技能 (sparse submodule)
 │   ├── playwright-cli/        # microsoft/playwright-cli 浏览器自动化技能
 │   ├── yao-meta-skill/        # skill 工程元技能 (替代原 skill-creator)
 │   ├── momo-tools/            # EarthChen/momo-tools 内部系统 CLI 技能 (私有仓库)
@@ -66,7 +65,7 @@ uv run install.py --platform cursor
 uv run install.py --dry-run
 ```
 
-`install.py install` 会自动完成三方 skills 的 symlink 安装（mattpocock / anysearch / understand-anything / herdr / playwright-cli / yao-meta-skill / momo-tools；answer-me-with-html 只初始化 submodule），无需单独运行 `manual`。
+`install.py install` 会自动完成三方 skills 的 symlink 安装（mattpocock / anysearch / understand-anything / playwright-cli / yao-meta-skill / momo-tools；answer-me-with-html 只初始化 submodule），无需单独运行 `manual`。
 
 ### 子命令
 
@@ -300,7 +299,6 @@ MCP 配置中使用 `_platforms` 字段：
 | mattpocock-skills | Claude 原生插件 + vendor submodule | Claude 走原生插件；Codex/Cursor/pi symlink 进 `~/.agents/skills/` |
 | anysearch | vendor submodule（CLI 技能） | symlink 进 `~/.claude/skills/` + `~/.agents/skills/` |
 | understand-anything | vendor submodule（11 skills） | symlink 进 `~/.agents/skills/` + `~/.claude/skills/` |
-| herdr | vendor submodule（sparse，单技能） | symlink 进 `~/.agents/skills/` + `~/.claude/skills/` |
 | playwright-cli | vendor submodule（单技能） | symlink 进 `~/.agents/skills/` + `~/.claude/skills/` |
 | yao-meta-skill | vendor submodule（单技能，仓库根即 skill） | symlink 进 `~/.claude/skills/` + `~/.agents/skills/` |
 | momo-tools | vendor submodule（私有仓库，单技能；依赖 `uv tool install` 装的 CLI） | symlink 进 `~/.agents/skills/` + `~/.claude/skills/` |

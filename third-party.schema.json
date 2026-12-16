@@ -55,7 +55,7 @@
           "type": "object",
           "required": ["update"],
           "additionalProperties": false,
-          "description": "Local CLI runtime dependency of the skill (dws, playwright-cli, the momo-tools CLIs, herdr). `update` shell commands run on every manual-skills pass, after the symlinks; `{source}` expands to the resolved source dir (local_source when present, else the submodule). A failed command is logged as ERROR and never aborts the run.",
+          "description": "Local CLI runtime dependency of the skill (dws, playwright-cli, the momo-tools CLIs). `update` shell commands run on every manual-skills pass, after the symlinks; `{source}` expands to the resolved source dir (local_source when present, else the submodule). A failed command is logged as ERROR and never aborts the run.",
           "properties": {
             "update": {
               "type": "array",
