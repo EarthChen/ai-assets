@@ -1,6 +1,6 @@
 ---
 name: hc
-description: "Use when running inside an hc terminal (`$HC_TERMINAL_ID` is set, e.g. under hc-tui), or when the user asks to run, delegate to, watch, steer, or wait on programs and coding agents in persistent terminals with the `hc` CLI (herdr-core)."
+description: "Use when `$HC_TERMINAL_ID` is set (inside an hc terminal, e.g. hc-tui), or when the user asks to run programs or delegate to agents in persistent terminals with `hc` (herdr-core)."
 ---
 
 `hc` (herdr-core) runs programs and agents in terminals that stay alive. It is not `herdr`: the `herdr` CLI cannot reach an hc terminal.
