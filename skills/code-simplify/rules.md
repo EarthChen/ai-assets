@@ -86,7 +86,7 @@ Deletion needs proof, not a hunch:
 
 Findings to look for:
 
-- **Duplicated logic** — same 5+ lines in multiple places → extract to a shared function.
+- **Duplicated logic** — same 5+ lines in multiple places serving the same business rule → extract to a shared function. Accidental similarity serving different business meanings stays duplicated.
 - **Dead code in the changed region** (pipeline mode: added or modified lines only) — unreachable branches, unused vars, commented-out blocks → prove dead, remove.
 - **Unnecessary abstraction** — a wrapper that adds no value → inline; call the underlying function directly.
 - **Over-engineering** — factory-for-a-factory, strategy-with-one-strategy → replace with the direct approach.

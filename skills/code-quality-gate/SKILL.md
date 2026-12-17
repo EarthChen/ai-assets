@@ -20,8 +20,7 @@ If a security vulnerability or sensitive-data exposure is found in code, depende
 ## 2. Code quality checklist (before marking done)
 
 - [ ] Code is readable and well-named
-- [ ] Functions are small (<50 lines)
-- [ ] No deep nesting (>4 levels)
+- [ ] Size signals reviewed: a function past ~50 lines or nesting past 4 levels got a responsibility/cohesion check — signals, not automatic violations
 - [ ] No hardcoded values (use constants or config)
 
 ## 3. Test types

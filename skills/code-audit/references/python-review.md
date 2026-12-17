@@ -29,8 +29,6 @@ Review Priorities checklist for Python. Loaded by `skills/code-audit/rules.md` w
 - **Mutable default arguments**: `def f(x=[])` — use `def f(x=None)`
 
 ### HIGH — Code Quality
-- Functions > 50 lines, > 5 parameters (use dataclass)
-- Deep nesting (> 4 levels)
 - Duplicate code patterns
 - Magic numbers without named constants
 
@@ -40,6 +38,7 @@ Review Priorities checklist for Python. Loaded by `skills/code-audit/rules.md` w
 - N+1 queries in loops — batch query
 
 ### MEDIUM — Best Practices
+- Size smells: functions > 50 lines or > 5 parameters, nesting > 4 levels — trigger a responsibility/cohesion check, not an automatic violation
 - PEP 8: import order, naming, spacing
 - Missing docstrings on public functions
 - `print()` instead of `logging`
