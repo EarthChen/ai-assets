@@ -213,32 +213,6 @@
       }
     },
     {
-      "name": "hc-tui",
-      "description": "hc-tui (followcat/hc-tui) skill for the hc terminal client: space/tab placement, running agent teams, per-agent worktrees and Herdr config. Sparse submodule materializing only skills/hc-tui (upstream is the Rust hc-tui source). Replaced the self-owned skills/hc (removed 2026-12-17).",
-      "install": {
-        "source": "vendor/hc-tui",
-        "generate": {
-          "scan_dir": "skills",
-          "link_dir": "~/.agents/skills",
-          "extra_links": ["~/.claude/skills"]
-        }
-      },
-      "platforms": {
-        "claude": {
-          "note": "Installed by `install.py manual hc-tui` — symlinks skills/hc-tui into ~/.claude/skills/ (Claude scans this user-level dir; it does NOT read ~/.agents/skills/)."
-        },
-        "codex": {
-          "note": "Symlinks into ~/.agents/skills/ (Codex standard user path; follows symlinks per loader.rs User scope = Follow)."
-        },
-        "cursor": {
-          "note": "Cursor scans ~/.agents/skills/ by default and follows symlinks correctly."
-        },
-        "pi": {
-          "note": "pi scans ~/.agents/skills/ natively; no extra deploy step beyond `install.py manual hc-tui`."
-        }
-      }
-    },
-    {
       "name": "context-mode",
       "description": "MCP server + session-continuity layer by mksglu/context-mode (v2.1.8). Saves context by sandboxing tool output (ctx_execute/ctx_batch/ctx_index/ctx_search) and tracking session events in FTS5-backed SQLite for restore across compactions. NOT a skill distributed by this repo — installed per-platform via each platform's native plugin or npm path. This entry records its provenance; docs/ai-capabilities-sharing.md section 1.5 describes it.",
       "platforms": {
