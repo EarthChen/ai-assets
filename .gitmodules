@@ -26,8 +26,3 @@
 	url = https://github.com/DingTalk-Real-AI/dingtalk-workspace-cli.git
 	branch = main
 	sparse = true
-[submodule "vendor/hc-tui"]
-	path = vendor/hc-tui
-	url = https://github.com/followcat/hc-tui.git
-	branch = main
-	sparse = true

@@ -140,7 +140,6 @@ The third-party sets declared with an `install` object are **NOT plugin-distribu
 | **momo-tools** | `vendor/momo-tools` | `generate.scan_dir` (scans `skills/` — single momo-tools skill; private upstream) | `~/.agents/skills/` + `~/.claude/skills/` (via `extra_links`) |
 | **dingtalk-workspace-cli** | `vendor/dingtalk-workspace-cli` | `generate.scan_dir` (scans `skills/multi/` — sparse submodule pinned to the doc/wiki/drive/shared subset) | `~/.agents/skills/` + `~/.claude/skills/` (via `extra_links`) |
 | **answer-me-with-html** | `vendor/answer-me-with-html` | `install.source` only — inits the submodule; its CLI is the page backend of self-owned `skills/show-me` | none |
-| **hc-tui** | `vendor/hc-tui` | `generate.scan_dir` (scans `skills/` — single hc-tui skill; sparse submodule pinned to `skills/hc-tui`) | `~/.agents/skills/` + `~/.claude/skills/` (via `extra_links`) |
 
 `install.py manual <name>` remains as a single-skill reinstall entry point. All four platforms (Claude, Codex, Cursor, pi) follow these symlinks correctly; no per-platform workaround needed. Adding a third-party skill = adding a `third-party.json` entry with an `install` object (choose `links` for single-skill repos, `generate.from+field` if upstream declares a skill list, `generate.scan_dir` if it doesn't, `source` alone for a submodule that must be checked out but links no skill; add `frontmatter` keys to have the installer inject them into each linked skill's YAML frontmatter, idempotently) — no `install.py` code change. See `third-party.schema.json` for the `install`/`installConfig`/`generateConfig` schema.
 
@@ -156,12 +155,6 @@ The third-party sets declared with an `install` object are **NOT plugin-distribu
 
 - **Mod rollout switch**: installed mods load only while Claude Code's rollout switch for mods reads on for the account. Check with `/merman demo`; the message `installed mods are off for now` means it reads off.
 - **`diagramHints` off by hand**: by default the mod adds ~355 tokens of drawing instructions to the model context per conversation, which overlap with `skills/show-me`. `install.py` does not write plugin options, so set `pluginConfigs["merman@merman"].options.diagramHints = false` in `~/.claude/settings.json` (or `/plugin configure merman@merman`) on each machine, then `/reload-plugins`.
-
-### hc-tui
-
-[followcat/hc-tui](https://github.com/followcat/hc-tui) — skill for the hc terminal client: space/tab placement, running agent teams, per-agent worktrees and Herdr config. Upstream is the Rust hc-tui source, so the submodule at `vendor/hc-tui` is **sparse** and materializes only `skills/hc-tui` (`SKILL.md`). Replaced the former self-owned `skills/hc` (removed 2026-12-17).
-
-**Upgrade:** `git submodule update --remote vendor/hc-tui` (tracks upstream main, not release tags). Symlinks need no update — content flows through automatically.
 
 ### anysearch-skill
 
