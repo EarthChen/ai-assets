@@ -2,7 +2,7 @@
 
 ## Choose review depth
 
-Depth controls what to inspect. Audit vs. Apply controls permission to edit. A dispatched reviewer never spawns workers.
+Choose exactly one depth. The user-invoked `code-audit` workflow runs the full path and skips **Focused review**. Audit vs. Apply controls permission to edit. A dispatched reviewer never spawns workers.
 
 - **focused** — a named concern and scope, including a risk review required by `code-quality-gate`. Run **Focused review** only.
 - **diff** — Standards + Spec only. The caller uses the mattpocock `code-review` skill directly. If already delegated here, run only those two axes inline against the supplied base. Skip Lang+Lens.

@@ -5,7 +5,7 @@ description: "Use before marking work done or when a security issue is discovere
 
 # Quality Gate
 
-Apply the relevant checks before handoff. A security incident takes priority (§1).
+Apply all four checks (§§1–4) before handoff. A security incident takes priority (§1).
 
 ## 1. Security incident response (immediate)
 
@@ -62,7 +62,7 @@ Inspect unclear cases inline first. Routine DTO fields, JSON mapping, parameter 
 
 ### Delivery lanes
 
-These lanes govern shared pushes and PR/MR review or merge, not ordinary development. Apply the risk gate independently. For a requested deep audit, use `code-reviewer` once and include any required risk checks in its brief.
+Use the mechanical and prose checks during local work too. The size-based review lanes apply only to shared pushes and PR/MR review or merge. Apply the risk gate independently. For a requested deep audit, use `code-reviewer` once and include any required risk checks in its brief.
 
 - **Mechanical only** (dependency pins, version bumps, regenerated output): run the full project checks and verify the affected integration inline.
 - **Human-readable prose only**: verify facts, examples, and links inline. Agent instructions count as authored changes.
