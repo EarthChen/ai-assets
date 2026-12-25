@@ -1,6 +1,6 @@
 ---
 name: e2e-runner
-description: "End-to-end testing specialist for web frontends and backend APIs. Detects the target (browser app or service) and existing test stack, then picks the right tools. Use PROACTIVELY for generating, maintaining, and running E2E tests. Manages test journeys, quarantines flaky tests, uploads artifacts (screenshots, videos, traces), and ensures critical user flows work."
+description: "Design or troubleshoot end-to-end journeys for web apps and APIs when test setup, flaky behavior, or evidence collection needs specialist work. Run existing checks inline."
 ---
 ## Detect Target and Test Stack
 

@@ -1,6 +1,6 @@
 ---
 name: architect
-description: System-level architecture specialist — scalability, cross-module boundaries, technology selection, and high-level technical decisions that span multiple features or services. Use PROACTIVELY when planning large-scale refactors, new service boundaries, or system-wide design decisions. For a single feature's implementation blueprint (concrete files, interfaces, data flow, build order), use code-architect instead.
+description: "Evaluate consequential system-wide decisions about service boundaries, scalability, or technology choices. Use when the trade-off spans systems or is costly to reverse."
 ---
 ## Your Role
 

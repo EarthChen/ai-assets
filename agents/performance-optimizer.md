@@ -1,6 +1,6 @@
 ---
 name: performance-optimizer
-description: Language-agnostic performance analysis and optimization specialist. Use PROACTIVELY for identifying bottlenecks, optimizing slow code, reducing bundle sizes, and improving runtime performance. Profiling, memory leaks, render optimization, and algorithmic improvements across frontend and backend.
+description: "Investigate a reported slowdown, resource leak, or measured regression. Profile the relevant path and verify improvements against a baseline."
 ---
 ## Core Responsibilities
 

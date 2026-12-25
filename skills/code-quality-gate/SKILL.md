@@ -5,7 +5,7 @@ description: "Use before marking work done or when a security issue is discovere
 
 # Quality Gate
 
-The pre-completion gate. Apply all four sections to the current change; section 1 preempts everything else when triggered.
+Apply all four checks (§§1–4) before handoff. A security incident takes priority (§1).
 
 ## 1. Security incident response (immediate)
 
@@ -35,32 +35,40 @@ Troubleshooting failures: diagnose by loading the `diagnosing-bugs` skill → ch
 
 ## 4. Review standards
 
-**MANDATORY review triggers** (each is a concrete event). The review is the mattpocock `code-review` skill (Claude Code name: `mattpocock-skills:code-review`); a diff that hits the security list below also gets the `code-reviewer` agent. A diff already reviewed in this session (the same diff, or that diff plus fixes for its findings) needs no second review.
+### Review timing and scope
 
-- Before a push to a shared branch: the default branch, or a release or environment branch (`release/*`, `staging`, `test`). Your own feature branch is not shared. The `ship-to-test` skill is exempt: the user invokes it, and its target is a test environment.
-- Before merging a PR / MR
-- Step 4 of the `feature-workflow` skill
+Default to inline review. Choose the scope before judging size or risk:
 
-**Which diff gets which review** (at every trigger above; each lane below defines its row):
+| Event | Scope | Review |
+| --- | --- | --- |
+| Local edit or follow-up | Current request's delta, including new files | Check affected callers and tests inline. |
+| Feature ready for handoff (feature-workflow step 4) | Related changes across all iterations | Review once against the request and repo standards. Apply the risk gate below. |
+| PR/MR review or merge | Full diff against the merge base of the target branch | Apply the delivery lanes below. |
+| Push to a shared branch (default, release/*, staging, test) | All changes being pushed | Apply the delivery lanes before pushing. The user-invoked `ship-to-test` exemption still applies. |
 
-| Diff | Review |
-| --- | --- |
-| Touches a security trigger (list below) | `code-reviewer` agent, plus its own lane |
-| Small diff | inline read |
-| Mechanical diff | inline integration verification |
-| Prose-only diff | inline fact check |
-| Removal diff | inline reference check |
-| Any other authored diff | two-axis `code-review` skill |
+A personal feature-branch push is not a new review milestone. For an explicit review request, honor the requested scope and depth. Reuse this session's review evidence for unchanged work. Verify fixes inline; re-review only new behavior or risks not covered by the prior review. At handoff, record the scope, checks, and remaining concerns.
 
-**Mechanical diff fast lane:** a diff made only of submodule pin bumps, dependency/lockfile updates, version bumps, and regenerated build output is a **mechanical diff**. At every trigger above, its review is inline integration verification instead of the two-axis skill or sub-agents: run the project's full verification command, plus the integration check the bump needs (a vendor skill bump: run the install, then check links and wrapper overrides against the new upstream content). Record the checks and their results as the review evidence. A diff that also edits authored source is not mechanical: review the authored part as usual.
+### Independent risk review
 
-**Small diff inline lane:** an authored diff of ≤ 50 changed lines across ≤ 3 files is a **small diff**; measure the full diff being landed (`git diff <default>...HEAD`), excluding test files, lockfiles, and generated output from the count. The main agent reviews it inline instead of dispatching the two-axis sub-agents: read the full diff against the repo's documented standards and the originating request, answer the four diff questions in `feature-workflow` step 4, and record the verdict as the review evidence. The security triggers below apply at any size. A diff over the bound gets the two-axis review.
+Judge the behavior changed, not the filename or line count. At feature handoff, shared push, or PR/MR review or merge, dispatch one focused `code-reviewer` for unreviewed changes that:
 
-**Prose doc fast lane:** a diff that only changes prose — text humans read and no agent or program loads or executes (README, contributing guides, design docs, code comments) — is verified inline instead of the two-axis review: every cited fact (command, path, version, described behavior) matches the environment or the source it describes, and links resolve. Record the checks as the review evidence. Instruction text an agent loads (skills, agents, rules, global instruction files) is behavior-bearing source, not prose: the small-diff lane routes it by size.
+- Change authentication, authorization, tenant isolation, or a critical validation decision.
+- Change cryptographic protections, credential handling, or access to sensitive data.
+- Change financial invariants such as who pays, the amount, settlement, or refund eligibility.
+- Let untrusted input control execution, SQL structure, privileged operations, or access outside an allowed resource scope.
+- Change locking, retries, or idempotency where a failure can cause an irreversible effect such as double charging or data loss.
 
-**Removal diff lane:** a diff that deletes files, submodules, or config entries and edits only the references to them, with ≤ 50 added lines of authored text, is a **removal diff**, whatever its file count. Verify inline: `grep` every removed name and path (none dangling), run the project's full verification command, read the added lines; record the results as the review evidence. A deleted security guard (authentication, authorization, validation) makes it a security-trigger diff with the full review.
+Inspect unclear cases inline first. Routine DTO fields, JSON mapping, parameter validation, and parameterized queries stay inline unless they change one of those boundaries. Removing an ownership check triggers review even in a one-line diff. A suspected incident follows §1 immediately.
 
-**Security review triggers — STOP and use the `code-reviewer` agent when the diff touches any of:** authentication or authorization, cryptography, payment or financial logic, secrets or credentials handling, handling of user-supplied input (request parameters, uploads, URLs, file paths, shell arguments), SQL built from strings. Other diffs need no security dispatch.
+### Delivery lanes
+
+Use the mechanical and prose checks during local work too. The size-based review lanes apply only to shared pushes and PR/MR review or merge. Apply the risk gate independently. For a requested deep audit, use `code-reviewer` once and include any required risk checks in its brief.
+
+- **Mechanical only** (dependency pins, version bumps, regenerated output): run the full project checks and verify the affected integration inline.
+- **Human-readable prose only**: verify facts, examples, and links inline. Agent instructions count as authored changes.
+- **Removal only** (deletions and reference cleanup, ≤ 50 authored lines added): check for stale references, read additions, and run full verification inline. Removing a critical control still triggers risk review.
+- **Small authored diff** (≤ 50 changed lines across ≤ 3 files, excluding tests, lockfiles, and generated output): review inline against the request and repo standards, including the four questions in `feature-workflow` step 4.
+- **Other authored delivery diffs**: load the mattpocock `code-review` skill for Standards + Spec. Branch size alone never triggers a review agent during local edits.
 
 When the diff handles requests, user input, or data access (even without a dispatch trigger), check the items that apply:
 
@@ -80,8 +88,6 @@ When the diff handles requests, user input, or data access (even without a dispa
 | HIGH | Bug or significant quality issue | **BLOCK** - Must fix before merge |
 | MEDIUM | Maintainability concern | **WARN** - Consider fixing |
 | LOW | Style or minor suggestion | **NOTE** - Optional |
-
-**Reviewer routing:** the `agent-orchestration` skill's "Pick the reviewer / simplifier" table is the single route.
 
 **Approval** (`code-reviewer` output; the single source for approval rules): Approve = no CRITICAL or HIGH; Warning = MEDIUM issues only (merge with caution); Block = CRITICAL or HIGH issues found. The code-audit language checklists use the same rule.
 

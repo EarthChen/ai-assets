@@ -1,6 +1,6 @@
 ---
 name: code-simplifier
-description: "Simplifies code inside one git scope — uncommitted changes, recent commits, or a full PR/MR diff — for clarity, consistency, and maintainability while preserving exact behavior. Use PROACTIVELY after writing or modifying a logical chunk of code, or during review when complexity is flagged. For whole-repo dead-code removal and structural refactoring, use refactor-cleaner instead."
+description: "Simplify a substantial diff within one Git scope when requested or when independent analysis of complex code pays off. Preserve behavior. Keep routine edits inline."
 ---
 ## Load The Rules
 
