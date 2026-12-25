@@ -20,7 +20,7 @@
 
 ## 一、Rules：在动手之前确立规范
 
-rules 分为两个文件，前者是 agent 的全局角色与认知底座，后者是按正交关注点拆分的常驻规则集合，两者共同构成"出厂设置"。
+全局指令统一沟通和授权边界，通用规则按工程职责拆分，平台规则只处理平台差异。
 
 ### 1.1 `global-instructions.md`：agent 的角色与认知底座
 
@@ -32,11 +32,11 @@ rules 分为两个文件，前者是 agent 的全局角色与认知底座，后�
 - 反谄媚（Anti-Sycophancy），针对的是 LLM 的顺从偏好——模型天然倾向于肯定用户、避免反驳。但在架构判断中，用户假设若有漏洞而 agent 不驳，错误就会在实现阶段才暴露，返工成本远高于初期一句反驳。要求"先给反例再表态同意"，本质是强迫 agent 在附和前先做证伪尝试，证伪失败才同意。
 - 无废话原则，针对的是输出信噪比——客套与免责声明不承载信息，却占用上下文窗口与读者注意力。工程场景要求高信噪比，故直接禁止情绪化填料。
 - 金字塔表达与 MECE，针对的是 LLM 常见的"先堆细节再给结论"叙事——读者在拿到结论前需读完所有细节，一旦结论不符需回头重读。要求"先结论后论据"让读者能在第一句决定是否继续深入，降低决策成本。
-- 语言规范，针对的是混合语言污染——沟通用简体中文而代码产物用英文，是因为代码注释、commit message、技术文档需跨团队/跨工具流转，强制中文反碍于协作。
+- 沟通默认使用简体中文。代码、提交和技术文档沿用项目语言与术语。
 
 **分析与决策准则**——为什么需要单独约束"思考环节"：
 
-- 认知标记（`[事实]`/`[推论]`/`[假说]`），针对的是 LLM 将猜测伪装为事实的倾向——模型会以同样自信的语气输出"某 API 返回 JSON"（事实）与"某方案应该可行"（假说），读者无法区分。强制标记是把知识边界穿透到输出层面，让用户能对各结论按可信度差异化对待。不标在代码块/commit/文档正文，是为避免污染工程产物。
+- 认知标记用于区分事实、推论和假设。是否显示标签取决于分析复杂度。
 - 逆向思维优先，针对的是确认偏误——评估方案时模型会顺着"为什么可行"思考，而非"什么条件下失效"。要求先找失效条件，是因为一个无法被证伪的方案往往意味着没想清楚，而非真的无懈可击。
 - 框架与现实剥离，针对的是"理论最优≠现实可行"的混淆——模型易用理论模型的推演直接套用现实，忽略部署约束、团队成熟度、历史债务。要求显性区分两者，是为防止"理论上完美但落地即崩"的方案。
 
@@ -46,47 +46,29 @@ rules 分为两个文件，前者是 agent 的全局角色与认知底座，后�
 
 ### 1.2 `rules/common/`：按正交关注点拆分的常驻规则
 
-该目录含 10 个文件、约 465 行。其设计原则是**按关注点正交拆分而非合并**——原因在于 agent 遵守规则需先定位规则，单个文件管一个关注点，模型在"安全检查"时只需加载 `common-security.md` 而非扫读全量；若合并为大文件，检索成本与遗漏风险同步上升。下文逐文件说明其要防的失败模式与为何如此设计。
+通用规则按职责拆分。跨任务约束常驻，分支细节通过 Skill 和参考文件按需加载。
 
 #### 认知与行为底座
 
-- `KarpathyGuide.md`（108 行，篇幅最长）——12 条 Karpathy 准则。该文件存在的理由是：**通用编码规范答不了"agent 该怎么做事"这个问题**。规范管"代码长什么样"，准则管"动手前的判断流程"。几条关键准则的设计动机：
-  - Think Before Coding（不假设、有歧义即问）：针对 LLM 趋于"先写再说"的倾向——模型会基于默认假设直接产出代码，而错误假设导致的返工远大于开口问一句的成本。
-  - Simplicity First（200 行能写 50 行即重写）：针对 LLM 的过度工程倾向——模型会为单次使用添加抽象、为不可能场景加错误处理，产出"看起来专业实则冗余"的代码。
-  - Surgical Changes（仅动该动之处）：针对"顺手改"的诱惑——agent 在改一处时易顺手重构相邻代码，引入未要求的变更，使 review 无法聚焦。
-  - Fail loud（无法确定成功则明说）：针对静默失败——模型会报"迁移完成"而掩盖跳过的记录，问题被隐藏到爆发。该准则与 3.3 节的 `silent-failure-hunter` agent 互为表里，一个防"主动报喜"，一个查"被动隐藏"。
-  - 其余准则（Read before you write、Tests verify intent、Checkpoint 等）同理，均是把工程经验中"好工程师会但不写下来的判断"显式化为可执行规则。
-
-- `common-coding-style.md`——编码风格规范。不可变性标为 CRITICAL 的原因：新代码原地修改会产生隐藏副作用，使调试与并发推理均变难；要求创建新对象而非原地改，是把"副作用"从隐式变为显式。文件组织把体积（文件超过 ~800 行、函数超过 ~50 行）当作内聚/职责检查的信号而非质量目标，针对的是 LLM 倾向于在单文件堆叠所有逻辑——拆分按领域而非按类型，是为保持高内聚低耦合。输入验证要求"在系统边界处校验、fail fast"，是因为边界外的数据不可信，晚校验会导致错误在内部传播后才暴露，定位成本高。
+- `KarpathyGuide.md` 约束工作方式：阅读接口与调用方，限定改动范围，按可观察的验收条件报告结果。
+- `common-coding-style.md` 约束代码组织、不可变更新、系统边界和错误处理。文件或函数大小用来提示职责检查，不是拆分指标。
 
 #### 工程规范
 
-- `common-development-workflow.md`——特性实现流水线。该文件存在的理由是：**不把流程写成 skill 而写成 rule，是因为流程是必须遵守的约束而非可选脚本**。它定义 Plan（`/grill-with-docs` 对齐需求与领域模型 → `/to-spec` 沉淀 spec → `/to-tickets` 拆 tracer-bullet 票）→ TDD（`/tdd` 红绿重构，80%+ 覆盖）→ Code Review（`/code-review` 双轴 Standards + Spec）→ Commit（conventional commits）的顺序。每个环节的 skill 是"怎么做"，这条 rule 是"必须按这个顺序、不能跳步"——跳过 spec 直接 implement 是 agent 常见失败，需求未对齐即写码会导致整体返工。
+- `feature-workflow` 按行为变更触发。简单修改直接验证行为，需要协调交付时才提供完整规划流程。
+- `git-workflow` 只执行到用户授权的步骤。提交、推送、创建 PR 和合并是不同操作。
+- `common-testing.md` 按受影响的行为选择验证边界。覆盖率参考值不替代项目门禁。
 
-- `common-git-workflow.md`——Git 规范。分支策略采用 GitHub Flow 而非 Git Flow，原因是个人/小团队场景下 Git Flow 的 release 分支与 hotfix 分支是过度设计。commit message 要求 conventional commits 格式（`<type>: <description>`）与原子提交，是为让 git history 可被自动解析与回溯——type 标签使变更分类可机读，原子提交使每个 commit 可独立 revert。worktree 约定（置于仓库外、一分支一 worktree、依赖不共享），针对的是 stash + branch-switching 的痛点：stash 易丢失、切换需重装依赖，worktree 让并行任务各自独立。
-
-- `common-testing.md`——测试要求。80% 覆盖率底线的设计权衡：覆盖率过低则测试价值存疑，过高则投入产出比递减、为覆盖而写无效测试。80% 是工程经验上的平衡点。TDD 强制而非可选，是因为"先写测试"强迫在实现前明确意图与边界条件，这一步思考的价值大于测试本身——这正是 KarpathyGuide "Tests verify intent" 的制度保障。
-
-- `common-security.md`——安全规范。该文件设计为"提交前 checklist + 响应协议"双层：checklist 防漏检（无硬编码密钥、输入校验、参数化查询等），响应协议防拖延（发现即 STOP、调 security-reviewer、修 CRITICAL、轮换密钥、全库审查同类问题）。全库审查的要求针对的是"单点发现即止"的侥幸——一个 SQL 注入点往往意味着同模式的其他位置均有问题，只修一处是埋雷。
+- `common-security.md` 规定提交前的检查。发现事件时按 `code-quality-gate` §1 处理，不因发现风险获得额外操作权限。
 
 #### 协作与治理
 
-- `common-code-review.md`——代码评审标准。严重程度分级（CRITICAL/HIGH/MEDIUM/LOW）的设计价值在于**统一评审输出契约**：不同 reviewer agent 的关注点不同，若无统一分级，各自的输出无法被下游（如 PR 是否可合并）机械判断。分级后，"无 CRITICAL/HIGH 则通过"成为可机读的合并门槛，agent 不需再人工权衡"这个问题严不严重"。安全触发器清单（鉴权、用户输入、数据库查询等）明示"何时必须调 security-reviewer"，是为防 agent 在安全敏感场景"自审"而非委派专家。
+- `code-quality-gate` §4 决定审查范围、独立性和判定标准；`agent-orchestration` 选择执行者。审查完成与获准交付是两个结果。
+- `common-tech-stack.md` 区分项目已有工具与新项目默认工具，避免无意迁移包管理器。
 
-- `common-agents.md`——agent 编排。该文件解决两个问题：一是两个架构 agent 的边界（`architect` 为系统级，`code-architect` 为特性级），其分工原因详见 3.1 节。二是多视角分析角色（Factual reviewer / Senior engineer / Security expert / Consistency reviewer / Redundancy checker）的定义——针对的是单视角评审的盲区：一个 reviewer 易陷入单一思维框架，多角色并行能覆盖"事实准确性/工程判断/安全/一致性/冗余"五个正交维度，结果合并后才得结论。
+### 1.3 规则部署
 
-- `common-tech-stack.md`——**硬约束**：Python 仅用 `uv`、Node 仅用 `pnpm`。表面为偏好选择，实为防止 agent 生成不统一的依赖管理命令——若不锁定，模型会依训练数据偏好混用 pip/conda/npm/yarn，导致 lockfile 不一致、依赖不进 `pyproject.toml`、团队协作时环境不可复现。"用户提供 npm 指令自动转换为 pnpm"的规则，是为在不拒绝用户输入的前提下保持一致性。
-
-### 1.3 两类规则，两种部署模型
-
-rules 目录下分两类，其**加载方式**完全不同，此为第一层设计权衡：
-
-- **`rules/common/`**（上文）：常驻规则。所有平台、所有项目、所有时刻均加载，是 agent 的出厂设置。
-- **条件规则**：仅在打开对应类型文件时触发（Cursor 称 `globs`，Claude 称 `paths`）。本仓库自有的 `rules/{java,python}/` 已于 2026-09-04 并入 `skills/{java,python}-development/references/`（原因见 §2.4），`rules/` 下现仅存 `common/`；条件触发机制本身仍适用于项目级 `.claude/rules/`。
-
-如此分层的原因在于：agent 的上下文窗口有限，常驻规则越多，留给实际任务的有效上下文越少。**仅在用得上的时刻将规则灌入上下文**，属于上下文带宽优化。其代价在于需维护"规则→文件类型"的映射（Cursor 称 `globs`，Claude 称 `paths`，Codex 不支持条件触发、只能整体嵌入 AGENTS.md），`install.py build` 负责将该映射转换为各平台所识别的格式。
-
-另需指出一处平台差异：Codex 设有 32KB 的 AGENTS.md 上限且不支持条件规则（无 frontmatter），故 `global-instructions.md` 实际上是 common rules 的精编嵌入版，将核心内容揉成一份部署为各平台的 `CLAUDE.md` / `AGENTS.md`。此即 `global-instructions.md` 与 `rules/common/` 内容存在重叠的原因：前者为不支持条件加载的平台提供兜底全量包，后者为支持的平台提供细粒度版本。详见 `global-instructions.md` 及 `install.py` 的 build 逻辑。
+`rules/common/` 跨平台共享，`rules/<platform>/` 只影响对应平台。语言约定在 `skills/<lang>-development/references/` 按需读取。各平台加载路径、条件规则限制及 Codex 预算见 [维护指南](../CONTRIBUTING.md)。
 
 ---
 
@@ -216,13 +198,11 @@ mattpocock `tdd` 的核心机制 seam 值得单独展开。seam 的本质是**�
   如此分工的设计依据是：内置工具的优势在于**零依赖、零配置、始终可用**，适合快速事实查询与富媒体内容提取（YouTube 视频、GitHub 仓库）；anysearch 的优势在于**专业领域的召回质量与多意图并行**——其垂直域能返回结构化数据（如股票代码、CVE 编号、DOI 的精确记录），通用搜索做不到。`global-instructions.md` 规定"anysearch 首选、内置回退"而非二选一，原因正是两者能力正交：垂直域与批量并行用 anysearch，富媒体提取与零配置场景用内置工具，按查询性质分流而非按偏好绑定。
 - `research`：对高信源做调研并沉淀为 markdown。
 - `yao-meta-skill`（三方 vendor，yaojingang/yao-meta-skill）：创建、优化、评估、打包与治理 skill（Skill OS：Skill IR、目标编译器、评测、发布门禁）。vendor submodule + symlink 分发，替代原自有 `skill-creator`（2026-09-04 移除）。
-- `project-docs-init`：初始化项目的 AGENTS.md / CLAUDE.md / README.md。
+- `project-docs-init`：初始化和维护项目的 AGENTS.md 与 README.md。
 
 ### 2.4 skills 与 rules 分离的原因
 
-存在一个常见困惑：`python-development`（skill）与语言规则均在处理 Python，为何不合并。原因在于**触发模型不同**：rules 为约束（永远生效或按文件类型生效，agent 必须遵守），skills 为脚本（按场景触发，提供做事步骤）。约束不宜写入 skill（可能根本不触发），步骤不宜写入 rule（会无差别占用上下文）。两者职责正交，合并将模糊边界。此即 `rules/common/common-testing.md` 中以"Skill Support"引用 TDD 而非将 TDD 步骤内联的原因。
-
-**2026-09-04 更新**：语言约束已从 `rules/{java,python}/` 迁入对应 skill 的 `references/`，上文"约束不宜写入 skill"的顾虑由触发面反转解决——`globs`/`paths` 条件触发只有 Cursor 与 Claude 项目级支持，Codex 无 frontmatter、pi 无对应机制，两个平台上语言规则**根本不加载**；skill description 触发四个平台一致生效。约束与脚本的职责区分保留：约束按主题拆为 `references/security.md`、`references/patterns.md` 等独立文件，由 SKILL.md 的分支表按需加载，而非内联进做事步骤。
+全局规则决定跨技术栈的验收标准。语言 Skill 选择具体框架的实践，按当前任务读取对应参考文件。这样既能复用项目已有工具，也能避免在一次小改动中加载整套语言手册。
 
 ### 2.5 项目文档管理与不使用记忆系统的原因
 
@@ -278,38 +258,26 @@ flowchart LR
 
 ## 三、Agents：将判断力委派给专家角色
 
-`agents/` 下含 22 个子 agent。按**角色功能**聚类阐述，每类列举代表性角色及分层依据。
+以下按职责列举自研子代理。
 
 ### 3.1 架构层：两层分工
 
 - `architect`——**系统级**：整体设计、可扩展性、技术决策、ADR。输出高层架构图 + 组件职责 + 数据模型 + API 契约。
 - `code-architect` ——**特性级**：分析现有代码的模式与约定，给出具体文件路径 + 接口 + 数据流 + 构建顺序。
 
-分两层的原因在于："做架构决策"与"在现有代码中落地一个特性"属于性质迥异的任务——前者抽象度高、需全局权衡；后者需读懂现有约定并产出可执行的施工图。合并为单一 agent 将导致要么能力不足、要么职责过载。此分工定义于 `rules/common/common-agents.md`。
+系统决策与局部功能设计需要不同范围的证据。是否值得单独委派由 `agent-orchestration` 判断。
 
-### 3.2 评审层：按语言与技术栈分兵
+### 3.2 评审层
 
-- `typescript-reviewer` / `python-reviewer` / `java-reviewer`（自动检测 Spring Boot 或 Quarkus）/ `fastapi-reviewer`。
-- `database-reviewer`（PostgreSQL/Supabase）/ `security-reviewer`（OWASP Top 10）。
+`code-reviewer` 按范围执行聚焦或完整审查。语言差异由 `code-audit` 的参考清单承载，而非每种语言再维护一个审查代理。
 
-按栈分设 reviewer 而非采用单一通用 reviewer 的原因在于：**各技术栈的关注点不同**——FastAPI 的 async 正确性、Java 的 JPA/N+1、TypeScript 的类型安全、ML 的训练可复现性，均为各自领域独有的审查重点。并入单一通用 reviewer 将导致"各项均查不深"。`common-code-review.md` 定义的严重程度分级（CRITICAL 阻断 / HIGH 警告 / MEDIUM 提示 / LOW 备注）统一了该层的输出契约。
+### 3.3 修复层
 
-### 3.3 修复层：失败即触发
-
-- `build-error-resolver`（语言无关，按项目检测构建系统）/ `java-build-resolver`（Maven/Gradle，自动识别 Spring Boot/Quarkus）——构建失败时主动触发，以最小 diff 修复至绿色。
-- `performance-optimizer`——性能瓶颈、内存泄漏、算法优化。
-- `silent-failure-hunter`——专门识别静默失败、被吞掉的异常、错误的 fallback。
-
-该层的共同特征为：**失败或问题本身即为触发器**，无需手动调用。`build-error-resolver` 在构建失败时主动介入，`silent-failure-hunter` 在 review 时补充审查。此为防御性自动化——将"出现问题后的应对"显式化为具体角色。
+简单构建错误就地解决。复杂或持续的 Java 构建问题可交给 `java-build-resolver`；可测量的性能回归由 `performance-optimizer` 对照基线验证。
 
 ### 3.4 实现层：即时简化与系统重构
 
-该层两个 agent 均在实现阶段介入，但触发模型与作用域不同，构成从轻量到系统的两级质量保障：
-
-- `code-simplifier`——**写完即简化的轻量微调**。紧随 `implement`，对当前 session 改动过的代码做 session-scoped 简化（降嵌套、改名、清改动区死代码、合并重复逻辑），行为不变。五大原则（行为不变/遵循项目约定/清晰胜过聪明/保持平衡/限定改动范围）与工作流（Chesterton's Fence、信号表、增量提交、红旗与验证清单）详见 `agents/code-simplifier.md`。
-- `refactor-cleaner`——**积累复杂度后的全仓系统重构**。在死代码与复杂度积累到需系统清理时介入，跨文件/跨模块跑 analyzer、grep 全仓引用、查 git 历史，按四维度（未用导出/未用依赖/未用导入/不可达代码）识别，用 SAFE/CAREFUL/RISKY 三级风险分级与 `deps→exports→files→duplicates` 批次顺序安全移除，再在不改行为前提下做结构重构。工作流详见 `agents/refactor-cleaner.md`。
-
-两者的边界：**轻量局部简化走 code-simplifier，全仓系统重构走 refactor-cleaner**。前者是 proactive（每次写完都跑），后者是条件触发（积累到一定量才跑）；前者不跑跨文件 analyzer，后者以跨文件分析为前提。两者为何都写成 agent 而非 skill，见 3.8 节总论与 4.3 节（以 refactor-cleaner 为例展开，code-simplifier 同理）。
+局部简化默认就地执行；需要隔离上下文时才委派 `code-simplifier`。仓库级清理须有明确请求，可交给 `refactor-cleaner`。两者都沿用原请求的读写权限和范围。
 
 ### 3.5 探索层
 
@@ -319,11 +287,8 @@ flowchart LR
 
 ### 3.6 运维层
 
-- `harness-optimizer`——分析与改进本地 agent harness 配置（可靠性/成本/吞吐）。
-- `loop-operator`——操作自治 agent 循环、监控进度、循环停滞时安全介入。
-- `e2e-runner`——Vercel Agent Browser（首选）+ Playwright 回退，管理 E2E 测试旅程、隔离 flaky、上传 artifact。
-
-该层的共同特征为**跑与管**：harness 配置优化、自治循环监控、E2E 测试执行，均为 agent 交付后的运行时治理。
+- `loop-operator` 监控自治循环并处理停滞。
+- `e2e-runner` 处理复杂的端到端测试设计、隔离与取证。
 
 ### 3.7 设计原理：为何用 agent 而非 skill、为何子 agent 而非主 agent
 
@@ -347,15 +312,15 @@ flowchart LR
     end
 ```
 
-**为何用 agent 而非 skill**。agent 适用于需上下文隔离与独立判断力边界的场景：refactor-cleaner 要跑 analyzer、grep 全仓、查 git 历史、逐项判 SAFE/CAREFUL/RISKY——这些探查的中间上下文若涌入主 agent 会淹没其推理，写成 agent 则隔离在子 agent 内，主 agent 只收"已清理 N 项"结果。code-simplifier 同理——其轻量简化虽动作轻，但需独立判断"哪些简化能简化、哪些是过度设计"，需独立判断力边界以免与主 agent 的实现上下文串混。反观 tdd（skill）内的 refactor 阶段是轻量、局部、在测试保护下的一步重构，主 agent 自己加载 skill 即可执行，无需委派——**轻量局部重构走 skill，全仓系统重构走 agent** 是两者的边界。
+**何时委派**：仓库级扫描可能返回大量候选信息，独立执行者可以先核对调用、历史和验证证据，再把发现交回主会话。局部简化通常就地完成。是否可以修改由用户授权决定，而不是由执行者或 SAFE 分类决定。
 
 **为何子 agent 而非全塞入主 agent**。子 agent 的价值不在于"多实例并行"，而在于**上下文隔离与职责边界**。主 agent 保留全局视角与决策权，将需要深度专注的子任务（逐行 review、追依赖链、查安全漏洞）委派至上下文干净的子 agent，结果回流。主 agent 不被某个深任务的细节淹没，子 agent 也不被全局上下文干扰。
 
 ### 3.8 并发执行：worktree 的实际使用
 
-前述工作流是单任务串行，但真实场景常需并发——多个 agent 同时在不同分支推进、或热修复需在特性分支进行中插入。`common-git-workflow.md` 规定用 `git worktree` 而非 stash + branch-switching，原因在于 stash 易丢失、切换需重装依赖。worktree 让每个并行任务拥有独立工作目录与独立依赖环境，互不干扰。
+并行修改或分支切换可能干扰当前工作时，按 `git-workflow` 使用独立 worktree。
 
-该仓库的 worktree 约定四条：置于仓库外（防嵌套污染文件搜索与工具扫描）、一分支一 worktree（一分支不能同时检出两个 worktree）、依赖与 env 不共享（`node_modules/`/`.venv/`/`.env` 需在各 worktree 重装）、合并后清理（`git worktree remove` + `prune`，不留残留）。这些约定不是惯例偏好，而是踩坑后的约束——嵌套 worktree 会污染文件搜索，残留 worktree 会污染 `git status`。
+按 `git-workflow` 的 Worktrees 规则隔离并行任务。清理前核实归属、状态和授权，保留无关资源。
 
 以多层嵌套项目为例说明 worktree 的实际使用。该项目是多层嵌套结构：`main-repo`（主仓库）含 `backend`（git submodule），`backend` 下又含多个 nested submodule（如 `service-a`、`service-b`、`service-c`）。当一个特性跨多个服务时，以分支名为目录名建统一工作区，工作区内为每个涉及的服务各建一个 worktree：
 
@@ -389,7 +354,7 @@ flowchart LR
 - **主工作树留在 `master`，worktree 用特性分支**，两者分支不同，符合"一分支一 worktree"约束。主工作树可随时拉取最新主干，worktree 独立推进特性，互不干扰。
 - **依赖不共享**：worktree 的 `service-a/` 有自己的 `pom.xml`/`node_modules`/`.venv`，与主工作树隔离。这带来成本（需在 worktree 重装依赖），但换来的是环境隔离的可靠性——特性分支的依赖变更不会污染主工作树。
 
-工作流中的角色：当规划阶段（4.1 节走线一）产出多个可并行的 tracer-bullet 票、或热修复需在特性分支进行中插入时，为每个并行任务建 worktree，各 agent 在独立工作目录与独立分支推进，主工作树保持干净。合并后执行 `git worktree remove <path>` + `git worktree prune` 清理，不留残留。这一机制与 3.8 节的子 agent 上下文隔离互补：子 agent 隔离的是**推理上下文**，worktree 隔离的是**文件系统与依赖环境**，两者共同支撑并发工作流。
+多个并行任务使用不同的 worktree 时，分别记录分支、路径和清理结果。
 
 ---
 
@@ -401,139 +366,48 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    subgraph 探查["探查阶段 (需求过大/模糊)"]
-        WF["wayfinder<br/>画决策票地图"]
-        RS["research (后台子代理)<br/>查一手信源"]
-        WF -.->|research 票由其解决| RS
-    end
-
-    subgraph 规划["规划阶段"]
-        A["grill-with-docs<br/>对齐需求 + 领域模型"] --> B["to-spec<br/>沉淀 spec"]
-        B --> C["to-tickets<br/>拆分 tracer-bullet 票"]
-    end
-
-    subgraph 实现["实现阶段 — implement skill 内含 tdd / code-review / commit"]
-        C --> D["implement<br/>按票实现"]
-        D --> TDD["tdd<br/>红绿重构 + 80% 覆盖"]
-        TDD --> CS["code-simplifier<br/>轻量简化最近改动"]
-        CS --> RC{"积累死代码/<br/>复杂度?"}
-        RC -- 是 --> R["refactor-cleaner<br/>清理后重构"]
-        R --> E
-        RC -- 否 --> E{"构建/测试<br/>是否通过?"}
-        E -- 失败 --> F["build-error-resolver<br/>最小 diff 修复"]
-        F --> E
-        E -- 通过 --> H["code-review<br/>双轴 Standards + Spec"]
-        H --> I{"严重程度?"}
-        I -- CRITICAL/HIGH --> J["修复后重审"]
-        J --> H
-        I -- 通过 --> K["提交<br/>conventional commits + PR"]
-    end
-
-    探查 -->|路径清晰后进入| 规划
-    rules["rules/common<br/>全程常驻约束"] -.-> 探查
-    rules -.-> 规划
-    rules -.-> 实现
-    arch["architect<br/>系统级架构决策"] -.-> 规划
-    rev["语言 reviewer + security-reviewer"] -.-> 实现
-    sfh["silent-failure-hunter<br/>静默失败补审"] -.-> 实现
-
-    style WF fill:#dfd,stroke:#3c3
-    style A fill:#dfd,stroke:#3c3
-    style B fill:#dfd,stroke:#3c3
-    style C fill:#dfd,stroke:#3c3
-    style D fill:#dfd,stroke:#3c3
-    style TDD fill:#dfd,stroke:#3c3
-    style H fill:#dfd,stroke:#3c3
-    style K fill:#dfd,stroke:#3c3
-
-    style RS fill:#ffd,stroke:#cc3
-    style CS fill:#fde,stroke:#c3c
-    style R fill:#fde,stroke:#c3c
-    style F fill:#fde,stroke:#c3c
-    style J fill:#fde,stroke:#c3c
-    style arch fill:#fde,stroke:#c3c
-    style rev fill:#fde,stroke:#c3c
-    style sfh fill:#fde,stroke:#c3c
-
-    style RC fill:#eef,stroke:#66c
-    style E fill:#eef,stroke:#66c
-    style I fill:#eef,stroke:#66c
-
-    style rules fill:#ffd,stroke:#cc3
+    A[明确目标和范围] --> B{根因明确或新增行为?}
+    B -- 否 --> C[诊断并验证假设]
+    C --> D[实施并验证]
+    B -- 是 --> D
+    D --> E[简化并复验]
+    E --> F{需要独立审查?}
+    F -- 是 --> G[独立审查]
+    F -- 否 --> H[就地审查]
+    G --> I[报告证据与交付状态]
+    H --> I
+    I -->|门禁通过且用户授权| J[执行指定 Git 操作]
 ```
 
-该图展示了三层资源的协作关系：rules 在全流程常驻约束；skills 按阶段串联为探查→规划→实现主线（需求过大过糊时从 wayfinder 起步，否则直接进规划）；agents 在需要判断力（架构决策、评审）或失败（构建失败、静默失败）或代码积累复杂度（需清理重构）时介入。注意 `implement` skill 自身即内含 `tdd`（红绿重构）、`code-review`（双轴评审）与 `commit` 三步，并非独立的后续阶段——图中将它们收进实现阶段内部。实现阶段内嵌的两个 agent 分工：`code-simplifier` 紧随 tdd 做轻量简化（改嵌套、改名、清改动区死代码，session 范围），`refactor-cleaner` 在复杂度积累时做全仓系统清理（跨文件分析、风险分级、批量移除）。wayfinder 与 research 的位置在 grill-with-docs 之前——当需求太大太糊、连怎么走都不确定时，先画决策地图、后台查事实，路径清晰后再进规划链。
+图示针对行为变更。只读审查以报告结束，不自动进入修复或发布。
 
 ### 4.1 走线一：规划 → 实现 → 评审链
 
-此为 `common-development-workflow.md` 定义的主动链，每一步标注所调用的资源类别：
+以 `feature-workflow` 为入口：
 
-```text
-0. wayfinder (skill)              需求过大/模糊时的前置探查
-   └─ 画决策票地图, 逐个解决决策直至路径清晰
-   └─ research 类决策票 → /research 子代理后台查一手信源
-   └─ rules/common 随时约束 agent 诚实、不做过度假设
-   └─ 需要架构判断时 → architect agent
-   └─ 路径清晰后进入主链
-1. grill-with-docs (skill)        对齐需求 + 建立领域模型
-2. to-spec (skill)                 沉淀为 spec
-3. to-tickets (skill)              拆分为 tracer-bullet 票
-4. implement (skill)               按票实现 (内含 tdd / code-review / commit)
-   └─ 语言约束随 skill 加载 (skills/{python,java}-development/references/)
-   └─ 语言 skills 提供模式 (python-development, java-development, react-development)
-   └─ 内含 /tdd: 红绿重构, 80% 覆盖底线
-   └─ 写完即简化 → code-simplifier (agent) 轻量微调最近改动
-   └─ 构建失败 → build-error-resolver (agent) 自动介入
-   └─ 积累死代码/复杂度 → refactor-cleaner (agent) 清理后重构
-   └─ 内含 /code-review: 双轴评审 (Standards + Spec, 并行子 agent)
-      └─ 语言 reviewer agent (typescript/python/java-reviewer)
-      └─ 安全敏感代码 → security-reviewer agent
-      └─ CRITICAL → 阻断; HIGH → 警告
-   └─ 内含提交: conventional commits + PR (common-git-workflow 规范)
-```
-
-关键观察：**rules 在每一步均在场**（常驻），**skills 在特定环节触发**（工作流脚本），**agents 在需要判断力或失败时介入**（委派）。三层职责正交，互不重叠。步骤 0 是条件性的——仅在需求过大过糊时启用 wayfinder 探查，需求清晰则直接从步骤 1 起。步骤 4 的 `implement` 自身即编排了 tdd → 简化 → 修复 → code-review → 提交的子链，故图中不再出现独立的评审与提交阶段。
+1. 先查现有约定，仅对影响结果的未决事项提问。需要协调交付时可由用户启动规划流程。
+2. 按 `common-testing.md` 验证受影响的行为，按需加载语言 Skill。
+3. 简化当前改动并复验。是否委派取决于独立上下文能否改善结果。
+4. `code-quality-gate` 决定审查范围与独立性；`agent-orchestration` 选择执行者。
+5. 仅在授权后使用 `git-workflow` 提交或发布。
 
 ### 4.2 走线二：TDD + 修复循环
 
-```mermaid
-flowchart LR
-    RED["先写测试<br/>RED: 看测试失败"] --> GREEN["实现至通过<br/>GREEN"] --> IMPROVE["重构<br/>IMPROVE"]
-    IMPROVE --> GATE{"构建/测试<br/>是否通过?"}
-    GATE -- 构建失败 --> BER["build-error-resolver<br/>最小 diff 修复"]
-    BER --> GATE
-    GATE -- 测试失败 --> FIX["修改实现而非测试<br/>Tests verify intent"]
-    FIX --> RED
-    GATE -- 通过 --> SFH["silent-failure-hunter<br/>补审静默失败"]
-    SFH --> COV{"覆盖率 ≥ 80%?"}
-    COV -- 否 --> RED
-    COV -- 是 --> DONE["循环结束"]
-    style RED fill:#fdd,stroke:#c33
-    style GREEN fill:#dfd,stroke:#3c3
-    style BER fill:#fde,stroke:#c3c
-    style FIX fill:#fde,stroke:#c3c
-    style SFH fill:#fde,stroke:#c3c
-```
+先确认测试能复现失败，再实现、复验，最后检查项目门禁。简单 Java 编译错误就地修复，复杂或持续失败的构建可交给 `java-build-resolver`。缺少环境或达到修复上限时停止并报告证据。
 
-Java 构建失败由 `java-build-resolver`（自动识别 Spring Boot/Quarkus）接管；`silent-failure-hunter` 识别被吞掉的异常、错误的 fallback、缺失的错误传播。`common-testing` 规范确立 80% 覆盖底线。
+### 4.3 简化与清理的边界
 
-此走线体现的是**防御性闭环**：TDD 保证"编写时正确"，修复层保证"出现问题后能被接住"，silent-failure-hunter 保证"未显式失败的隐患亦被识别"。每一环均有明确的责任主体，不存在无覆盖环节。
-
-### 4.3 refactor-cleaner 在走线一中的定位
-
-走线一第 4 步出现了 `refactor-cleaner (agent)` 与 `code-simplifier (agent)`，它们处理的"清理死代码 + 重构"看起来与 `implement` (skill) 的职责接近。为何定义为 agent 而非 skill，以及两者的边界（轻量局部走 skill、全仓系统走 agent），已在 3.8 节总论说明。此处仅补走线视角的对称性观察。
-
-**与 build-error-resolver 的对称性**。同为"实现阶段介入的 agent"，build-error-resolver 在构建失败时介入（失败触发），refactor-cleaner 在代码积累复杂度时介入（质量触发），code-simplifier 在写完即介入（proactive），三者都是"主 agent 不需分心的独立判断"，故都选 agent 而非 skill。这与 code-review (skill) 内调用语言 reviewer agent 的模式同构——评审的"宏观流程"是 skill（主 agent 驱动），而逐行 review 的"具体判断"委派给语言 reviewer agent。
+自动简化只处理当前变更和由此产生的残留。历史问题单独报告。安全分类决定已授权修改是否需要补充确认，不会把审查升级为修改。
 
 ---
 
-## 小结：三个设计判断
+## 小结：四个设计判断
 
 综上所述，该资源体系有四个值得指出的设计判断：
 
 1. **职责分层而非能力堆砌**。rules（约束）/ skills（工作流）/ agents（判断力委派）三层正交，各层触发模型不同（常驻/场景/委派）。不将其合并为单一"能力池"，目的是让每类资源仅在合适的时机占用上下文。
-2. **单一真相源与平台适配层**。`install.py build` 将同一份源码转换为各平台所识别的格式（Cursor 的 `.mdc` + `globs`、Claude 的 `paths`、Codex 的 AGENTS.md 嵌入）。一处修改，四处生效，避免平台间漂移。
-3. **防御性闭环**。TDD 保证编写时正确，修复层（build-error-resolver / silent-failure-hunter）保证失败被接住，评审层（各 reviewer）保证交付前被审查。每一环节均有明确的 skill 或 agent 负责，不存在无覆盖的环节。
+2. **单一来源与平台适配**。Claude 软链源文件，其余平台按各自的加载方式消费构建产物和共享资产。
+3. **验收以证据为准**。实现、审查和发布分别核对结果，缺失的必要证据阻断交付。
 4. **上下文窗口的基础设施层**。三层资产均未直接解决"工作产物淹没上下文"——Context Mode 作为外部 MCP 服务器补这一层：沙箱化工具输出（98% 压缩）、FTS5 跨压缩会话恢复、Think in Code 范式。它与三层正交而非重叠——rules 管"怎么做"、skills 管"做什么"、agents 管"谁来做"、Context Mode 管"产物去哪"，四者共同构成 agent 的完整运行时底座。
 
 各类资源的具体配置，路径均已在文中标注。该体系本身是活的——`install.py` 负责部署至各平台，`skills/` 与 `agents/` 为实际内容，`rules/` 为约束底座，`mksglu/context-mode`（见 1.5 节）为上下文窗口的基础设施层。

@@ -18,15 +18,15 @@ The repo has two layers:
 1. **Source (single truth)** — `rules/`, `skills/`, `agents/`, `mcp.json`, `global-instructions.md`, `install.py` + `installer/`, `.cursor-plugin/`, `third-party.json`
 2. **`_dist/` (per-platform outputs, committed)** — `cursor/`, `codex/`, `pi/` (Claude has none: it links the sources)
 
-`install.py build` regenerates `_dist/` from source. Skills and agents are **not** copied into `_dist/` — Claude scans the repo root `skills/`/`agents/` through its plugin, Cursor reads `agents/` from its plugin copy, and pi, Cursor and Codex get self-owned skills through `~/.agents/skills` symlinks. `build` does not read `skills/` or `agents/` at all. `_dist/` holds only what genuinely differs per platform:
+`uv run install.py build` regenerates `_dist/` from source. Skills and agents bypass build; see the platform update table for their loading paths. `_dist/` holds platform-specific output:
 
 - `mcp.json` (`_platforms` filter) — written even when the filter yields zero servers, so the committed file set stays stable. Only Cursor consumes it.
 - `rules/` (`.mdc` vs `.md` + frontmatter transform)
-- `global-instructions.md` deploy (becomes `CLAUDE.md` / `AGENTS.md`)
+- `global-instructions.md` embedded in Codex/pi `AGENTS.md` or rendered as a Cursor rule
 
 Known gap: `_dist/codex/mcp.json` is generated but nothing reads it. Codex loads no repo plugin, so a server tagged `_platforms: ["codex"]` never reaches Codex. The file is empty today.
 
-Why commit `_dist/`? Marketplace installs (Cursor marketplace, Claude remote marketplace) clone the repo and read `_dist/` as committed; they never run `build`. Local deploys still need `install.py install` after `build`: Cursor reads a real-dir copy, Codex reads `~/.codex/AGENTS.md` (a copy; only its skills track the repo through the plugin symlink), Claude Code reads symlinks to the sources (skills and agents instantly; `CLAUDE.md` and rules at session start, with no `build`), and pi reads `~/.pi/agent/AGENTS.md`. `uv run pytest` fails when the committed `_dist/` differs from a fresh build.
+Commit `_dist/` so consumers can use the artifacts without building. `uv run pytest` checks the working tree against a fresh build. See the update table for when deployed copies need refreshing.
 
 ### Plugin Manifests: Only Cursor Loads a Repo Plugin
 
@@ -47,7 +47,7 @@ The directory routes a rule: every platform gets `rules/common/` plus `rules/<pl
 
 ## Codex AGENTS.md 32KB Limit
 
-Codex reads `~/.codex/AGENTS.md` under a 32KB ceiling (`project_doc_max_bytes`). `install.py build` composes that file from **`global-instructions.md` + every `rules/common/*.md` that passes the codex platform filter** (frontmatter stripped) → `_dist/codex/AGENTS.md` → deployed on install. Current size: 11.5KB (well under).
+Codex reads `~/.codex/AGENTS.md` under a default 32KB ceiling (`project_doc_max_bytes`). Build combines `global-instructions.md`, `rules/common/` and `rules/codex/` when present, stripping rule frontmatter. Check `wc -c _dist/codex/AGENTS.md` before deployment.
 
 Repo-root `AGENTS.md` is **not** part of the embed — it is maintainer documentation only, so its length never touches the Codex budget. Moving text between `global-instructions.md` and `rules/common/` is likewise a no-op for size: both are embedded.
 
@@ -57,7 +57,7 @@ If you approach the limit, in order of preference:
 2. Demote an always-on `rules/common/*.md` into a skill reference, so it loads on demand instead of every turn — the same move the java/python rules just made
 3. As last resort: raise `project_doc_max_bytes` in `~/.codex/config.toml`
 
-pi has no such limit (`_dist/pi/AGENTS.md` is built the same way and is also 11.5KB currently).
+pi has no such limit. Its build also embeds `rules/pi/`.
 
 ## Update Mechanism — Detailed
 
@@ -68,7 +68,7 @@ pi has no such limit (`_dist/pi/AGENTS.md` is built the same way and is also 11.
 | Cursor | `install.py install` (rsync real-dir, `--delete`) | After repo edits: `install` (+ `build` first if rules/MCP changed) + restart/reload |
 | Codex | `~/.agents/skills` symlinks (no repo plugin; `install` disables a previously registered one); `~/.codex/AGENTS.md` is a copy | Skills: edits instant, new/renamed ones need `install`. AGENTS.md: `build` + `install` |
 | Claude Code | `install.py install --platform claude`: symlinks in `~/.claude/{skills,agents}`, `~/.claude/CLAUDE.md`, `~/.claude/rules/{common,claude}` | Skills, agents: edits instant, new/renamed ones need `install`. `CLAUDE.md`, rules: edit, then a new session (no `build`, no `install`) |
-| pi | `install.py install --platform pi` (AGENTS.md copy + skill/agent symlinks under `~/.pi/agent/`) | AGENTS.md: `build` + `install`; skill/agent edits instant, new/renamed ones need `install` |
+| pi | AGENTS.md copy, shared skills via `~/.agents/skills/`, pi-only skills and agents under `~/.pi/agent/` | AGENTS.md: `build` + `install`; skill/agent edits live through links, new/renamed ones need `install` |
 
 ### Claude Symlink Deploy
 
@@ -109,10 +109,10 @@ Settings → Rules, Skills, Subagents: when ON, Cursor recursively scans `~/.cla
 
 [pi](https://github.com/badlogic/pi-mono) has no plugin system compatible with this repo, so `install.py install --platform pi` deploys directly to `~/.pi/agent/`:
 
-- **AGENTS.md**: `_dist/pi/AGENTS.md` (global-instructions + common rules, same embed as Codex; pi loads it from `~/.pi/agent/` at startup — no 32KB limit) → `~/.pi/agent/AGENTS.md`, **full overwrite** (repo is the single source of truth; my-pi-agent's own project docs live in that repo's CLAUDE.md)
+- **AGENTS.md**: `_dist/pi/AGENTS.md` (global-instructions + common rules + pi rules; pi loads it from `~/.pi/agent/` at startup — no 32KB limit) → `~/.pi/agent/AGENTS.md`, **full overwrite** (repo is the single source of truth; my-pi-agent's own project docs live in that repo's CLAUDE.md)
 - **Skills**: self-owned skills (`skills/*`) symlinked into `~/.agents/skills/` by the shared install step on every `install` run — the Agent Skills standard dir, read by pi, Cursor and Codex; same dir as the third-party links from `install.py manual` (mattpocock, anysearch, ...). Not registered via `settings.json`. `install_pi` removes self-owned links from `~/.pi/agent/skills/` (left by older installs) so pi loads each skill once; vendor links and real directories stay
 - **pi-only skills**: `pi/skills/*` symlinked into `~/.pi/agent/skills/` — pi reads that dir and no other harness does, and it sits outside the plugin-root `skills/`, so these skills load exclusively on pi. Currently: none
-- **Agents**: `agents/*.md` symlinked into `~/.pi/agent/agents/` — pi-subagents' `discoverAgents()` scans that user dir (alongside its builtins scout/reviewer/worker/...) and loads `*.md` with YAML frontmatter. Repo agent frontmatter only sets `name` + `description`; `model` and `tools` are intentionally omitted so pi-subagents inherits the parent session's model and grants the default tool set. Verify with `/subagents-doctor` + `subagent({ action: "list" })` after install.
+- **Agents**: `agents/*.md` symlinked into `~/.pi/agent/agents/`. Worker selection follows `rules/pi/pi-model-selection.md`; session settings remain user-controlled.
 - **pi-only agents**: `pi/agents/*.md` symlinked into the same `~/.pi/agent/agents/` dir — they sit outside the plugin-root `agents/` that Claude auto-scans and outside the `./agents/` path Cursor's manifest declares, so these load exclusively on pi. Currently: `Explore.md`
 - **NOT deployed**: MCP (pi covers playwright etc. via its own extensions — no `mcp.json` sync), separate rules files (embedded in AGENTS.md; language conventions via `skills/<lang>-development` on demand)
 
@@ -238,7 +238,7 @@ Trade-off vs old build-deep-copy: submodule updates now flow to Codex/Cursor imm
 
 **27 skills** (full list with descriptions: `vendor/mattpocock-skills/.claude-plugin/plugin.json`). User-invoked workflow chain: `grill-with-docs` → `to-spec` → `to-tickets` → `implement` / `implement-spec` → `pr` → `code-review` → `retro`. Model-invoked: `tdd`, `diagnosing-bugs`, `research`, `domain-modeling`, `codebase-design`, `prototype`, `grilling`. Productivity: `handoff`, `teach`, `writing-for-agents`, `grill-me`, `to-questionnaire`, `wait-what`. Support: `wizard`. Routers: `ask-matt`, `wayfinder`, `triage`, `improve-codebase-architecture`, `setup-matt-pocock-skills`.
 
-Upstream v1.3.0 deleted its merge-conflict skill with no replacement (it keeps an archived doc page only), so `skills/ship-to-test/SKILL.md` inlines the conflict-resolution mechanics instead of delegating them to a skill.
+For test-branch merge conflicts, `skills/ship-to-test/SKILL.md` points to `skills/ship-to-test/references/conflict-resolution.md`.
 
 ```bash
 uv run install.py manual mattpocock-skills              # install all 27
