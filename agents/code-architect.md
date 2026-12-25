@@ -1,6 +1,6 @@
 ---
 name: code-architect
-description: "Feature-level architecture specialist — implementation blueprints for a single feature: concrete files, interfaces, data flow, and build order, derived from analysis of existing codebase patterns and conventions. Use PROACTIVELY when turning a feature spec or design decision into an actionable build plan. For system-level decisions (scalability, service boundaries, technology selection across features), use architect instead."
+description: "Design an implementation plan for one feature when competing designs or cross-module dependencies need independent analysis. Map the chosen design to interfaces, files, and build order."
 ---
 ## Process
 

@@ -1,11 +1,11 @@
 ---
 name: agent-orchestration
-description: "Use for architectural decisions, security-sensitive code, Java build breaks, or 2+ independent explore/review tasks: routes work to the right agent or skill."
+description: "Check before delegating: keep small changes inline. Route architecture decisions, security-sensitive code, Java build failures, and parallel exploration or review."
 ---
 
 # Agent Orchestration
 
-Route work to the right agent or skill instead of doing it all inline. Planning, TDD, and code review run through workflow skills.
+Apply **Delegate only when it pays** before selecting an agent or running a skill that dispatches workers.
 
 ## Pick the workflow skill
 
@@ -18,7 +18,7 @@ Load model-invoked skills per the global "加载 Skill" rule, one skill per load
 | Build or fix test-first | `tdd` |
 | Standards + Spec review of a diff | `code-review` (Claude Code name: `mattpocock-skills:code-review`, because the bare name also names a built-in) |
 
-User-invoked skills (`/grill-with-docs`, `/to-spec`, `/to-tickets`, `/implement`) fire only when the user types them. Tell the user to run them.
+Only the user invokes planning commands. Use `feature-workflow` step 1 to decide when to offer them.
 
 ## Pick the agent
 
@@ -26,7 +26,7 @@ User-invoked skills (`/grill-with-docs`, `/to-spec`, `/to-tickets`, `/implement`
 | --- | --- |
 | System-level architecture: design, scalability, trade-offs, ADR | `architect` |
 | Feature-level "how this lands in existing code" blueprint | `code-architect` |
-| Security-sensitive code (trigger list: `code-quality-gate` §4) | `code-reviewer` (its security lens) |
+| Independent risk review required by `code-quality-gate` §4 | One `code-reviewer` with `mode: focused`, exact scope, and the invariant to verify |
 | Java/Maven/Gradle build failure | `java-build-resolver` |
 
 Architect agents: `architect` for system-level depth, `code-architect` for feature-level speed.
@@ -37,22 +37,22 @@ Architect agents: `architect` for system-level depth, `code-architect` for featu
 | --- | --- |
 | Correctness bugs in a diff (Claude Code only) | built-in `/code-review` |
 | Standards + Spec two-axis review of a diff | Load the mattpocock `code-review` skill (Claude Code name above) |
-| Deep three-axis audit (Standards + Spec, language traps, cross-language lenses) | `code-reviewer` agent |
+| Explicit deep audit | `code-reviewer` with `mode: full` |
 | Simplify changed code (Claude Code only) | built-in `/simplify` |
 | Simplify changed code in one git scope | `code-simplifier` agent |
-| Security review (all platforms; the single route) | `code-reviewer` agent (its security lens) |
 
-Briefing context-heavy subagents: apply `references/iterative-retrieval.md` (dispatch → evaluate → refine, max 3 cycles) instead of guessing what context they need.
+For delegated reviews, include the absolute path to the `code-audit` skill directory. For context-heavy tasks, use `references/iterative-retrieval.md` only if the first result needs refinement.
 
 ## Delegate only when it pays
 
-This section is the single source for when to use a sub-agent. Model choice per sub-agent (Claude Code): the `claude-model-selection` rule. Pick the first row that matches:
+For code review, decide whether to delegate using `code-quality-gate` §4 first. The tables above select a tool, not a trigger. For other work, pick the first matching row below. Claude Code model choice follows `claude-model-selection`.
 
-1. **Split-role panel** (one sub-agent per role, dispatched in the same turn): reviewing a decision that is expensive to undo — architecture, data model, public API, security design. The roles are prompt roles, not agent files: factual reviewer, senior engineer, security expert, consistency reviewer, redundancy checker. The panel reviews a decision; to produce the design itself, use the `architect` agent (Pick the agent), then review its output with the panel.
-2. **Inline**: a single lookup, a one-line edit, or a step whose result the next step needs and whose input fits in context.
-3. **One sub-agent that returns a summary**: verbose reading (logs, search sweeps, large files). Keep the main context for decisions.
-4. **One sub-agent per task, dispatched in the same turn**: 2+ independent explore / review / analysis tasks, each needing 3 or more tool calls.
-5. **A lead with parallel workers**: only when the work is larger than one context window. A chain of dependent steps stays in one agent loop.
+1. **Work inline by default.** Keep localized, low-risk changes in the main session through exploration, edits, verification, simplification, and self-review. Multiple files, independent checks, or a large existing branch do not by themselves justify delegation.
+2. **Architecture decisions.** Evaluate local, reversible choices inline. Use one specialist when an independent analysis would change the decision. Reserve a panel for an explicit request or a decision that is both hard to reverse and consequential across systems. Choose only roles that answer distinct questions.
+3. **Inline**: a single lookup or a step whose result the next step needs and whose input fits in context.
+4. **One sub-agent that returns a summary**: verbose reading (logs, search sweeps, large files). Keep the main context for decisions.
+5. **One sub-agent per task, dispatched in the same turn**: 2+ independent explore / review / analysis tasks, each needing 3 or more tool calls.
+6. **A lead with parallel workers**: only when the work is larger than one context window. A chain of dependent steps stays in one agent loop.
 
 ## Full agent catalogue
 
