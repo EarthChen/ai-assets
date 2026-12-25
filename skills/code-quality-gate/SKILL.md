@@ -37,20 +37,26 @@ Troubleshooting failures: diagnose by loading the `diagnosing-bugs` skill → ch
 
 ### Review timing and scope
 
-Default to inline review. Choose the scope before judging size or risk:
+Review is mandatory. The main agent reviews inline by default. Git operations and diff size do not trigger delegation. Use the event to choose the review scope:
 
 | Event | Scope | Review |
 | --- | --- | --- |
 | Local edit or follow-up | Current request's delta, including new files | Check affected callers and tests inline. |
-| Feature ready for handoff (feature-workflow step 4) | Related changes across all iterations | Review once against the request and repo standards. Apply the risk gate below. |
-| PR/MR review or merge | Full diff against the merge base of the target branch | Apply the delivery lanes below. |
-| Push to a shared branch (default, release/*, staging, test) | All changes being pushed | Apply the delivery lanes before pushing. The user-invoked `ship-to-test` exemption still applies. |
+| Feature ready for handoff (feature-workflow step 4) | Related changes across all iterations | Apply the independent review rules below before declaring the feature complete. |
+| PR/MR creation, review, or merge | Full diff against the merge base of the target branch | Check for missing feature or risk reviews. Review other uncovered changes inline. |
+| Push to a shared branch (default, release/*, staging, test) | All changes being pushed | Check the outgoing delta for missing feature or risk reviews before pushing. The user-invoked `ship-to-test` exemption still applies. |
 
 A personal feature-branch push is not a new review milestone. For an explicit review request, honor the requested scope and depth. Reuse this session's review evidence for unchanged work. Verify fixes inline; re-review only new behavior or risks not covered by the prior review. At handoff, record the scope, checks, and remaining concerns.
 
-### Independent risk review
+### When to delegate
 
-Judge the behavior changed, not the filename or line count. At feature handoff, shared push, or PR/MR review or merge, dispatch one focused `code-reviewer` for unreviewed changes that:
+**Large feature — mandatory independent code review.** After implementation and tests, before handoff or merge, have one independent `code-reviewer` review the complete feature delta, including new files and tests. Classify by business impact and design complexity: a new workflow coordinating multiple modules, a core state-machine change, or a cross-service contract migration qualifies. A bulk rename, documentation sync, or routine change spanning many files does not.
+
+Give the reviewer the baseline, acceptance criteria, and invariants. Check the implementation against the request, interactions across modules, failure paths, compatibility, and test coverage. Include any risks below in that same review. Wait for the verdict and resolve blockers before delivery. Reuse it at PR and merge time; a plan review or self-review cannot substitute for it.
+
+**Other changes.** Outside mandatory risk cases, delegate only for an explicit independent review request, a user-selected review workflow, or a concrete verification gap that inline review cannot close. State the reason and scope before dispatch. A routine request to review or merge is not a request for independent review.
+
+**High risk — mandatory at any size.** At feature handoff, shared push, or PR/MR creation, review or merge, include these checks in the independent review. If none is planned, dispatch one focused `code-reviewer` for unreviewed changes that:
 
 - Change authentication, authorization, tenant isolation, or a critical validation decision.
 - Change cryptographic protections, credential handling, or access to sensitive data.
@@ -60,15 +66,12 @@ Judge the behavior changed, not the filename or line count. At feature handoff, 
 
 Inspect unclear cases inline first. Routine DTO fields, JSON mapping, parameter validation, and parameterized queries stay inline unless they change one of those boundaries. Removing an ownership check triggers review even in a one-line diff. A suspected incident follows §1 immediately.
 
-### Delivery lanes
+### Inline checks
 
-Use the mechanical and prose checks during local work too. The size-based review lanes apply only to shared pushes and PR/MR review or merge. Apply the risk gate independently. For a requested deep audit, use `code-reviewer` once and include any required risk checks in its brief.
-
-- **Mechanical only** (dependency pins, version bumps, regenerated output): run the full project checks and verify the affected integration inline.
-- **Human-readable prose only**: verify facts, examples, and links inline. Agent instructions count as authored changes.
-- **Removal only** (deletions and reference cleanup, ≤ 50 authored lines added): check for stale references, read additions, and run full verification inline. Removing a critical control still triggers risk review.
-- **Small authored diff** (≤ 50 changed lines across ≤ 3 files, excluding tests, lockfiles, and generated output): review inline against the request and repo standards, including the four questions in `feature-workflow` step 4.
-- **Other authored delivery diffs**: load the mattpocock `code-review` skill for Standards + Spec. Branch size alone never triggers a review agent during local edits.
+- **Authored changes**, including agent instructions: compare the diff with the request and repo standards. Answer the four questions in `feature-workflow` step 4. Record evidence and unresolved issues regardless of diff size.
+- **Mechanical only** (dependency pins, version bumps, regenerated output): run full project checks and verify the affected integration.
+- **Human-readable prose only**: verify facts, examples, and links.
+- **Removal only**: check for stale references, read the cleanup diff, and run full verification. Removing a critical control still triggers risk review.
 
 When the diff handles requests, user input, or data access (even without a dispatch trigger), check the items that apply:
 
