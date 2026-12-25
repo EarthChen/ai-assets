@@ -14,9 +14,9 @@ ls go.mod Cargo.toml *.csproj 2>/dev/null
 ls openapi.yaml openapi.json swagger*.yml 2>/dev/null   # API contract available?
 ```
 
-- **Web frontend** (`@playwright/test` present): drive the browser with the `playwright-cli` skill (its SKILL.md holds the commands and install steps); run the suite with Playwright Test (`pnpm exec playwright test`).
+- **Web frontend** (`@playwright/test` present): drive the browser with the `playwright-cli` skill. Run the project’s Playwright script or its package manager’s local Playwright Test command.
 - **Backend service**: follow the repo's existing client setup. With none detected, pick by language from `references/backend-api.md` (Tool Selection by Stack) and state the choice and why in the report.
-- **OpenAPI/Swagger spec present**: add schema assertions against the spec, whatever the client.
+- **OpenAPI/Swagger spec present**: verify the affected response schemas. For reads check returned data; for writes check the promised effect.
 
 ## Backend/API Branch
 
@@ -45,7 +45,7 @@ find -L "$PWD/skills" ~/.agents/skills ~/.pi/agent/skills ~/.claude/plugins/cach
 ### 3. Execute
 
 - Run locally 3-5 times to check for flakiness
-- Quarantine flaky tests with `test.fixme()` or `test.skip()` and a tracked issue
+- For flaky results, follow `testing-principles/SKILL.md` on diagnosis and quarantine.
 - Upload artifacts to CI
 
 ## Reference

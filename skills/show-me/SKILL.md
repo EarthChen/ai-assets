@@ -1,6 +1,6 @@
 ---
 name: show-me
-description: "Use when the user asks to see or draw it (show me, 画个图), says they don't follow (没看懂), pastes a page reply that starts with `# Re:`, or when an explanation needs a branching flow, a call chain across 3+ components, a data model, or a comparison across 3+ options: picks the smallest view, inline (pseudocode, call tree, file tree, Mermaid, diff) or a one-page HTML explainer."
+description: "Use for explicit visual requests (show me, 画个图), confusion (没看懂), replies starting with `# Re:`, or relationships a short explanation or table cannot convey: branching flows, component interactions, data models or linked decisions."
 metadata:
   credits:
     skill: show-me

@@ -6,7 +6,7 @@ description: "Cross-stack testing principles — unit/integration/E2E boundaries
 
 # Testing Principles
 
-Stack-invariant testing principles. Language skills (`java-development`, `python-development`, `typescript-development`, `react-development`) point here for the reasoning and carry only their own syntax. E2E task (browser via Playwright, or API against a running server): Read `../e2e-testing/SKILL.md`.
+For browser or live API tests, read `../e2e-testing/SKILL.md`.
 
 ## The Testing Ladder
 
@@ -20,7 +20,7 @@ A fully real system behind its public entry point is E2E; mocked dependencies ma
 
 ## Verification Means Running the Change
 
-Green unit and integration suites do not verify a change: tests and author share the same blind spot, so a feature can break while everything passes. Verify a change by running the real system through its public interface — the whole feature works or it does not, and the failure names what broke. Verify against a **feature map**: the flows a user takes, each with its path, action, and expected result. It guides what to run and grades the evidence — write it from the requirement or the diff before running, and keep it next to the feature's E2E specs. The ladder's counts govern the regression suite; the verification of a single change is E2E-first.
+Choose the boundary per the global testing rule. For multi-path features, derive a **feature map** from requirements: entry point, action, expected outcome and relevant failure paths. Account for each affected path with an observation or a named gap.
 
 ## Unit Tests: Sociable vs Solitary
 
@@ -95,4 +95,4 @@ assert invoice.total == 113.00
 
 ## Flaky Prevention
 
-Root causes: fixed sleeps instead of condition waits, shared mutable state, reliance on external/live services, concurrency races, animation/timing. Never mask a failure with sleeps or retry-until-green — that trains future runs to rerun instead of repair. Fixes: wait for conditions, isolate state, double externals, quarantine with a tracked issue and fix. A flaky test whose root cause cannot be found is deleted, with the reason recorded.
+Replace fixed sleeps with condition waits, isolate shared state and control external dependencies. Preserve the failing evidence; retries alone do not establish a pass. If the cause remains unknown, report it and quarantine only under project policy with a tracked issue. Remove a test only if the behavior is obsolete, equivalent coverage is verified, or the user approves removal.

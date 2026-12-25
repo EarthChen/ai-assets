@@ -1,6 +1,6 @@
 # Simplification Rules
 
-Execution rules for diff-scoped simplification. This file is the single source of truth: the `code-simplify` skill (inline) and the `code-simplifier` agent (dispatched) both execute it end-to-end. Read it in full before acting.
+Shared execution rules for inline and delegated work. Preserve the caller's mode and scope. If edit permission is absent or unclear, use **Audit**: inspect read-only, then go from **Scan** directly to **Report**. Only authorized **Apply** work enters implementation and verification. Safety alone never grants permission.
 
 Two rules govern everything:
 
@@ -15,11 +15,11 @@ Use the scope the user names. Unspecified: uncommitted changes if any exist, els
 | --- | --- |
 | Uncommitted changes | `git diff HEAD` (staged + unstaged) plus untracked files from `git status` — new files are part of the scope |
 | Recent commit(s) | `git diff HEAD~N..HEAD`, or the commit/range the user names |
-| PR / MR (full branch) | `git fetch origin <base> && git diff origin/<base>...HEAD` |
+| PR / MR (full branch) | `git diff origin/<base>...HEAD` using a verified target ref |
 
-For a PR/MR, `<base>` is the merge target (`main`, `master`, or the MR's target branch); the three-dot form shows only what this branch adds. If the branch is stale, sync base first — otherwise base drift pollutes the diff.
+For PR/MR scope use the merge target. If the local ref is missing or stale, refresh only when authorized; otherwise report the gap.
 
-**Pipeline mode** is the default. The file-level fence applies only when the user asked for this simplification: the user invoked the `code-simplify` skill, or the dispatch prompt says `user-requested`. When the user asks in words for a simplification ("simplify my changes"), the dispatcher puts `user-requested` in the dispatch prompt. Every other run is pipeline mode, including step 3 of the `feature-workflow` skill and any dispatch the model starts on its own.
+**Pipeline mode** is the default, including automatic simplification during `feature-workflow`. Only an explicit user request to simplify grants the wider file-level fence (`user-requested`). Reading this skill or changing executors does not widen scope.
 
 In pipeline mode the fence is tighter than the file list. Edit only lines this change added or modified, plus residue this change made unused (imports, variables, functions). Pipeline mode overrides every Scan item below: a finding whose fix edits a line this change did not add or modify goes under "adjacent problems" in the Report; do not edit it.
 

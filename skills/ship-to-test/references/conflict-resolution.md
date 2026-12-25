@@ -8,5 +8,5 @@ Resolve conflicts yourself by default; hand to the human only the hunks whose in
 Mechanics for every hunk you keep:
 
 1. **Read the primary sources** — the commit messages, PRs, and tickets behind each side. Resolve two intents, not two text blocks. Never resolve by flag (`--ours`, `--theirs`) or by deleting the block that looks less important.
-2. **Preserve both intents** where they are compatible. Where they are not, keep the side matching the merge's goal and name the dropped intent in the commit message. Invent no new behaviour.
-3. **Finish the operation** — stage everything, then commit.
+2. **Preserve both intents** when compatible. For incompatible changes, follow the human decision from the ambiguity gate and record the dropped intent in the merge message.
+3. **Finish the operation** — stage only the resolved conflict paths for this merge. Confirm no unresolved entries remain and inspect the complete staged diff, including automatically merged changes. Commit only when it matches the approved scope; stop on unrelated edits.

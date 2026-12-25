@@ -1,37 +1,27 @@
 ---
 name: code-quality-gate
-description: "Use before marking work done or when a security issue is discovered: security incident response, quality checklist, test-type selection, review severity."
+description: "Review or hand off code, behavior-changing configuration or agent instructions; check a shared push, PR or merge; respond to a security incident. For prose-only edits use the global document checks."
 ---
 
 # Quality Gate
 
-Apply all four checks (§§1–4) before handoff. A security incident takes priority (§1).
+Apply the checks relevant to the requested scope. Review is read-only unless the user authorized edits.
 
 ## 1. Security incident response (immediate)
 
-If a security vulnerability or sensitive-data exposure is found in code, dependencies, or configuration — stop all other work:
+On credible exposure or a critical security issue, pause affected operations. Report the location, impact and evidence without sensitive values. A worker alerts its parent and stops; the main session handles escalation. Keep the original permissions: fix only within authorized scope, and obtain separate authorization for credential rotation, external actions or broader investigation. Report containment and remaining risk separately. Block affected delivery while critical issues remain.
 
-1. STOP immediately
-2. Use the **`code-reviewer`** agent (its security lens)
-3. Fix CRITICAL issues before continuing
-4. Rotate any exposed secrets
-5. Review the entire codebase for similar issues
+## 2. Check the changed artifact
 
-## 2. Code quality checklist (before marking done)
+Compare the delta with the request and project standards, including new files.
 
-- [ ] Code is readable and well-named
-- [ ] Size signals reviewed: a function past ~50 lines or nesting past 4 levels got a responsibility/cohesion check — signals, not automatic violations
-- [ ] No hardcoded values (use constants or config)
+- **Code:** check affected callers, failure paths, reuse and obsolete artifacts. For changed queries check scans and per-item calls; for persisted or wire values verify stable encodings. Check unexplained business thresholds, retry limits and environment-specific literals.
+- **Configuration:** check defaults, compatibility and the resulting runtime behavior.
+- **Agent instructions:** trace triggers and exclusions, precedence, reachable dependencies and fallback, authority to act and observable completion. Check both intended and unintended routes.
 
-## 3. Test types
+## 3. Verification
 
-Required where the project has the corresponding test surface:
-
-1. **Unit Tests** — individual functions, utilities, components
-2. **Integration Tests** — API endpoints, database operations
-3. **E2E Tests** — critical user flows (framework chosen per language)
-
-Troubleshooting failures: diagnose by loading the `diagnosing-bugs` skill → check test isolation → verify mocks are correct → fix the implementation, not the tests (unless the tests are wrong).
+For implementation apply the global testing rule. For review only, use available evidence and perform only permitted checks. Report missing evidence without requiring a test run to finish the report.
 
 ## 4. Review standards
 
@@ -42,21 +32,21 @@ Review is mandatory. The main agent reviews inline by default. Git operations an
 | Event | Scope | Review |
 | --- | --- | --- |
 | Local edit or follow-up | Current request's delta, including new files | Check affected callers and tests inline. |
-| Feature ready for handoff (feature-workflow step 4) | Related changes across all iterations | Apply the independent review rules below before declaring the feature complete. |
+| Feature ready for handoff | Related changes across all iterations | Apply the independent review rules below. |
 | PR/MR creation, review, or merge | Full diff against the merge base of the target branch | Check for missing feature or risk reviews. Review other uncovered changes inline. |
-| Push to a shared branch (default, release/*, staging, test) | All changes being pushed | Check the outgoing delta for missing feature or risk reviews before pushing. The user-invoked `ship-to-test` exemption still applies. |
+| Shared push (including test and release branches) | Entire outgoing delta | Check for missing feature or risk reviews before pushing. |
 
 A personal feature-branch push is not a new review milestone. For an explicit review request, honor the requested scope and depth. Reuse this session's review evidence for unchanged work. Verify fixes inline; re-review only new behavior or risks not covered by the prior review. At handoff, record the scope, checks, and remaining concerns.
 
 ### When to delegate
 
-**Large feature — mandatory independent code review.** After implementation and tests, before handoff or merge, have one independent `code-reviewer` review the complete feature delta, including new files and tests. Classify by business impact and design complexity: a new workflow coordinating multiple modules, a core state-machine change, or a cross-service contract migration qualifies. A bulk rename, documentation sync, or routine change spanning many files does not.
+**Large feature — mandatory independent review.** Review the complete feature delta after implementation and verification, before handoff or merge. A new multi-module workflow, core state-machine change or cross-service contract migration qualifies. A bulk rename, documentation sync or routine change across many files does not.
 
 Give the reviewer the baseline, acceptance criteria, and invariants. Check the implementation against the request, interactions across modules, failure paths, compatibility, and test coverage. Include any risks below in that same review. Wait for the verdict and resolve blockers before delivery. Reuse it at PR and merge time; a plan review or self-review cannot substitute for it.
 
-**Other changes.** Outside mandatory risk cases, delegate only for an explicit independent review request, a user-selected review workflow, or a concrete verification gap that inline review cannot close. State the reason and scope before dispatch. A routine request to review or merge is not a request for independent review.
+**Other changes.** A routine review or merge request stays inline. Use the applicable checks here and language references; load a separate review workflow only when the user selects it. Outside mandatory cases, delegate only on explicit request or for a concrete verification gap that inline work cannot close. State the reason and scope first.
 
-**High risk — mandatory at any size.** At feature handoff, shared push, or PR/MR creation, review or merge, include these checks in the independent review. If none is planned, dispatch one focused `code-reviewer` for unreviewed changes that:
+**High risk — mandatory at any size.** At handoff, shared push, PR/MR creation, review or merge, include all uncovered risks in one independent review. If none is planned, initiate a focused review even for a one-line change that does any of the following:
 
 - Change authentication, authorization, tenant isolation, or a critical validation decision.
 - Change cryptographic protections, credential handling, or access to sensitive data.
@@ -66,12 +56,11 @@ Give the reviewer the baseline, acceptance criteria, and invariants. Check the i
 
 Inspect unclear cases inline first. Routine DTO fields, JSON mapping, parameter validation, and parameterized queries stay inline unless they change one of those boundaries. Removing an ownership check triggers review even in a one-line diff. A suspected incident follows §1 immediately.
 
-### Inline checks
+### Execution
 
-- **Authored changes**, including agent instructions: compare the diff with the request and repo standards. Answer the four questions in `feature-workflow` step 4. Record evidence and unresolved issues regardless of diff size.
-- **Mechanical only** (dependency pins, version bumps, regenerated output): run full project checks and verify the affected integration.
-- **Human-readable prose only**: verify facts, examples, and links.
-- **Removal only**: check for stale references, read the cleanup diff, and run full verification. Removing a critical control still triggers risk review.
+After deciding independence here, use `agent-orchestration` → **Select the worker**. Default to one focused reviewer for the entire named scope. If independence is required but unavailable, mark sign-off Incomplete and pause delivery. A worker reports to its parent instead of delegating.
+
+### Request and data boundaries
 
 When the diff handles requests, user input, or data access (even without a dispatch trigger), check the items that apply:
 
@@ -83,7 +72,7 @@ When the diff handles requests, user input, or data access (even without a dispa
 - [ ] Rate limiting on public endpoints
 - [ ] Error messages don't leak sensitive data
 
-**Severity** (applies to `code-reviewer` agent / code-audit output only; the mattpocock `code-review` skill reports Standards and Spec findings without severity — address every Spec finding, fix or explicitly justify each Standards finding):
+**Severity** for reviewer and audit findings. For Standards + Spec reports without severity, address every Spec finding and fix or justify each Standards finding before delivery.
 
 | Level | Meaning | Action |
 | ------- | --------- | -------- |
@@ -92,9 +81,7 @@ When the diff handles requests, user input, or data access (even without a dispa
 | MEDIUM | Maintainability concern | **WARN** - Consider fixing |
 | LOW | Style or minor suggestion | **NOTE** - Optional |
 
-**Approval** (`code-reviewer` output; the single source for approval rules): Approve = no CRITICAL or HIGH; Warning = MEDIUM issues only (merge with caution); Block = CRITICAL or HIGH issues found. The code-audit language checklists use the same rule.
-
-> The coding-style and testing rules carry further checklists.
+**Verdict:** Block if any CRITICAL or HIGH; otherwise Warning if any MEDIUM; otherwise Approve. Report missing required evidence separately as Incomplete; it prevents sign-off regardless of verdict.
 
 ## 5. Misses become checks
 
@@ -102,4 +89,5 @@ When human review catches something the gate missed, turn it into a diff-trigger
 
 ## Completion criterion
 
-Checklist passes for the change, required test types exist, review routing decided — and the incident protocol ran if anything security-related surfaced. A completion claim carries its evidence: the checks that ran with their results (E2E: screenshot or trace; a reported failure: the original output).
+- **Review:** finish when the requested scope, findings and evidence gaps are reported. Respect read-only and no-test requests. A completed report may still block delivery.
+- **Delivery:** require the global testing gate and all mandatory independent reviews to pass without blockers. Report check commands and results, API assertions or relevant UI screenshots/traces as applicable. Redact sensitive failure evidence.

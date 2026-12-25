@@ -2,14 +2,14 @@
 
 ## Subagent and workflow models
 
-Set `model` on every Agent / workflow `agent()` call by the kind of work:
+Choose the worker model by task. Omit `model` for the session model; otherwise set it explicitly.
 
 - `haiku`: work where a mistake is cheap to spot. Find files, read logs, run tests, summarize, classify, extract.
 - `sonnet`: well-scoped work against a clear spec. Repeated investigation, review, or drafting tasks. Research legwork: read docs and source, extract facts with citations. Bulk workers under a lead model.
 - Session model (omit `model`): code edits, judgment calls, architecture, research synthesis, review verdicts.
 - `fable`: major refactors or migrations, architecture planning, a lead that coordinates 10 or more agents.
 
-Built-in agents such as Explore inherit the session model. Set `model` on them too.
+Apply the same task mapping to built-in agents such as Explore.
 
 A migration or a performance optimization stays on the session model or higher, even against a clear spec.
 

@@ -4,16 +4,4 @@ alwaysApply: true
 ---
 # Security Guidelines
 
-## Mandatory Security Checks
-
-Before ANY commit:
-
-- [ ] No hardcoded secrets (API keys, passwords, tokens)
-
-Before committing code that handles requests, user input, or data access, run the security checklist in the `code-quality-gate` skill (Review standards) and check the items that apply.
-
-## Secret Management
-
-- ALWAYS use environment variables or a secret manager
-- Validate that required secrets are present at startup
-- Rotate any secrets that may have been exposed
+Use a secret manager or environment variables and validate required secrets at startup. Before each commit check the staged delta for embedded secrets. For requests, user input or data access, apply `code-quality-gate` §4 before committing. On exposure, pause affected operations and follow §1 within the existing authorization.

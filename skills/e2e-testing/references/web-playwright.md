@@ -2,6 +2,8 @@
 
 Stable, fast, maintainable Playwright suites: layout, Page Object Model, test structure, configuration, flaky-test handling. Artifacts, CI/CD, and the report template: [web-artifacts-ci.md](web-artifacts-ci.md).
 
+The commands below use pnpm as an example. Use the project’s own runner.
+
 ## Test File Organization
 
 ```

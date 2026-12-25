@@ -35,7 +35,7 @@ Run the project's full verification command (the one that runs every configured 
 mvn -T 4 verify   # tests + JaCoCo report (snippet in tdd.md) + every configured check
 ```
 
-Report total tests, passed/failed, and line/branch coverage.
+Report test counts and available line/branch coverage.
 
 ## Phase 5: Security Scan
 
@@ -72,7 +72,7 @@ VERIFICATION REPORT
 Format:    [PASS/SKIP]
 Build:     [PASS/FAIL]
 Static:    [PASS/FAIL/SKIP] (spotbugs/pmd/checkstyle)
-Tests:     [PASS/FAIL] (X/Y passed, Z% coverage)
+Tests:     [PASS/FAIL] (X/Y passed, coverage if measured)
 Security:  [PASS/FAIL] (CVE findings: N)
 Diff:      [X files changed]
 
@@ -82,4 +82,4 @@ Issues to Fix:
 1. ...
 ```
 
-READY means: Build and Tests PASS, every agreed seam has a test, any project-configured coverage check passes (80% is a reference figure, not a gate), Static is PASS or SKIP, and Security has no unhandled CVE with CVSS 7.0 or higher (adjust the threshold to the project's policy).
+READY means: Build and Tests PASS, the global testing requirements are met, Static is PASS or SKIP, and Security has no unhandled CVE with CVSS 7.0 or higher (adjust the threshold to the project's policy).

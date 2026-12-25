@@ -18,13 +18,7 @@ This skill is repo-wide by design — cross-module dead code, duplicated truths,
 
 ## Routing
 
-Dispatch is justified by the survey's context weight, not by default — a narrow target area is faster inline.
+Resolve the mode and scope before choosing an executor. Read [rules.md](rules.md) and follow its mode-specific path. Keep small or interactive tasks inline. For a large scan, give the worker this directory’s absolute path, mode and scope.
 
-- **Run this skill inline** when the target area is narrow, findings need discussion before any deletion, a cut is a product decision the user has not made, or no subagent mechanism exists.
-- **Dispatch audit, then resume the same agent to apply** when a subagent mechanism exists and the survey is heavy enough to belong out of the main session: dispatch in audit mode (read-only, return only the ranked candidates record from `rules.md`), present it, then resume the same agent with the approved candidates as an upper bound — not a work order: it still proves each one per `rules.md` and rejects with reason when proof fails. **Consent is risk-gated on the audit's own SAFE/CAREFUL/RISKY classification**: all SAFE → resume directly, no human pause; any CAREFUL (dynamic imports / string-based references) or RISKY (public API surface, persisted format, compatibility path) → present it and take the user's selection before resuming. Reusing the survey context avoids re-exploring the repo; the consent gate stays in the main session.
-- **Dispatch apply end-to-end** when the user pre-approved the target area or the harness cannot resume agents: one agent executes `rules.md` from survey through validate. Heavy, context-dense work belongs out of the main session. Never hand an audit candidates list to a fresh agent as a fix order — that skips independent proof.
-- If you cannot state the target area explicitly in the dispatch prompt, scope it inline first — an ambiguous subagent dispatch widens the blast radius.
-
-## Execute
-
-Read [`rules.md`](rules.md) in this skill's directory and execute every section in order. Include this skill directory's absolute path in every dispatch prompt so the agent reads `rules.md` from there.
+- **Audit:** report findings and stop, including when every candidate is safe.
+- **Apply:** scan first. For CAREFUL or RISKY candidates, obtain the user’s selection before applying. Otherwise proceed within the authorized scope. Resume the original worker if available; otherwise recheck and apply inline. Re-prove each finding before editing.

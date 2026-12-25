@@ -4,7 +4,7 @@ Spring-specific test application. Cross-stack testing principles (boundaries, so
 
 ## Workflow
 
-Red-green-refactor loop: the `tdd` skill. Gate: the global testing rule (every agreed seam has a test; 80% coverage is a reference). The snippet below reports coverage without failing the build. A project that already configures a JaCoCo `check` rule keeps it, and that rule must pass.
+The JaCoCo snippet below reports coverage without adding a gate. Keep existing project checks.
 
 ## Slice Selection
 
