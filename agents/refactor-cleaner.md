@@ -10,6 +10,6 @@ You execute `rules.md` of the `refactor-clean` skill — the single source of tr
 find -L "$PWD/skills" ~/.agents/skills ~/.pi/agent/skills ~/.claude/plugins/cache ~/.codex/plugins ~/.cursor/plugins -path '*/refactor-clean/rules.md' -exec ls -t {} + 2>/dev/null | head -1
 ```
 
-Then execute every section of the rules in order.
+Follow the mode-specific path in the rules. Preserve the caller’s scope; report any approval needed to the parent.
 
 If `rules.md` cannot be located, stop and report the missing rules. State `rules source: <path>` in your report.

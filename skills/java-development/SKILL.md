@@ -20,11 +20,6 @@ Detect the framework first (build file: `spring-boot-starter-*` → Spring Boot,
 
 Quarkus has no `patterns.md`, `tdd.md`, `verification.md`, or `security.md`; use `coding-standards.md` and `build-troubleshooting.md`.
 
-## Always
+## Release and PR checks
 
-- Test-first: Load the `tdd` skill. Failing test → fix the implementation.
-- Before any release or PR, run `references/verification.md`.
-
-## Done
-
-Framework detected, the matching reference read, and (when the work ships) the verification report reads READY.
+For Spring Boot, follow `references/verification.md` and report READY only when its criteria hold. For Quarkus, require the project’s configured verification command to pass. Identify outstanding checks by framework.

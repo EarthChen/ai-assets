@@ -15,13 +15,7 @@ Simplify the code inside one git scope without changing what it does. For repo-w
 
 ## Routing
 
-Dispatch is justified by the scan's context weight, not by default — a small diff is faster inline.
+Resolve the mode and scope before choosing an executor. Read [rules.md](rules.md) and follow its mode-specific path. Keep small or interactive tasks inline. For a large scan, give the worker this directory’s absolute path, mode and scope (`pipeline` unless the user explicitly requested simplification; only then pass `user-requested`).
 
-- **Run this skill inline** when the diff is trivial, findings need live discussion mid-pass, scope or semantics require user input, or no subagent mechanism exists.
-- **Dispatch audit, then resume the same agent to apply** when a subagent mechanism exists and the scan is heavy enough to belong out of the main session: dispatch in audit mode (read-only, return only the ranked findings record from `rules.md`), present it, then resume the same agent with the approved findings as an upper bound — not a work order: it still proves each one per `rules.md` and rejects with reason when proof fails. **Consent is risk-gated on the audit's own classification**: if every finding is provably safe (no production consumer, dynamic reachability ruled out) → resume directly, no human pause; if any finding is ambiguous or touches a public API / persisted format / compatibility path → present it and take the user's selection before resuming. Reusing the scan context avoids re-exploring the repo; the consent gate stays in the main session.
-- **Dispatch apply end-to-end** when the user pre-approved the scope, the harness cannot resume agents, or overfitting is the concern and a fresh context judges it better: one agent executes `rules.md` from scan through verify. Never hand an audit findings list to a fresh agent as a fix order — that skips independent proof.
-- If you cannot state the scope explicitly in the dispatch prompt, resolve it inline first — an ambiguous subagent dispatch silently falls back to the default scope.
-
-## Execute
-
-Read [`rules.md`](rules.md) in this skill's directory and execute every section in order. Include this skill directory's absolute path and the word `user-requested` in every dispatch prompt, so the agent reads `rules.md` from there and applies the file-level fence instead of Pipeline mode.
+- **Audit:** report findings and stop, including when every candidate is safe.
+- **Apply:** scan first. If any change is ambiguous or affects a public API, persisted format or compatibility path, obtain the user’s selection before applying. Otherwise proceed within the authorized scope. Resume the original worker if available; otherwise recheck and apply inline. Re-prove each finding before editing.

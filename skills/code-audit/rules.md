@@ -8,13 +8,13 @@ Choose exactly one depth. The user-invoked `code-audit` workflow runs the full p
 - **diff** — Standards + Spec only. The caller uses the mattpocock `code-review` skill directly. If already delegated here, run only those two axes inline against the supplied base. Skip Lang+Lens.
 - **full** — explicit deep audit or the user-invoked `code-audit` workflow. Start at **Establish The Scope** and run all applicable axes.
 
-If the brief lacks the target or the concern needed for a focused review, ask for the missing detail rather than expanding to a full audit.
+If the target or focused concern is missing, ask in the main session or return the gap to the parent.
 
 ## Focused review
 
 1. State the exact change and the invariant to check. Verify the specified files or diff exist. Include named untracked files; a Git diff alone omits them.
 2. Trace the relevant callers, controls, failure paths, and tests. Read only the checklist sections needed to decide the concern. Follow dependencies when necessary to verify the invariant.
-3. Report the scope, verdict, and evidence. For each finding give severity, location, impact, and the smallest decisive check. Name missing evidence as unresolved. Flag any incident immediately under `code-quality-gate` §1.
+3. Report the scope, verdict per `code-quality-gate` §4, and evidence. For each finding give severity, location, impact, and the smallest decisive check. Name missing evidence as unresolved. Flag any incident immediately under `code-quality-gate` §1.
 4. Stop here. Do not claim coverage of unrelated axes. Only for user-selected fixes, continue at **Apply**.
 
 ## Establish The Scope
@@ -60,7 +60,7 @@ Use the diff/file scope and read the following references from this skill's dire
 
 If the detected language has no reference file, the sub-agent runs only `references/lens-review.md` and reports "no lang checklist for <lang>".
 
-Each finding carries a severity on the scale the reference checklists use: **CRITICAL**, **HIGH**, **MEDIUM**, or **LOW**. Output formats and approval verdicts (Approve/Warning/Block) inside a checklist do not apply; report with the record below.
+Use the severity definitions and verdict order in `code-quality-gate` §4. Ignore any local approval template in a language checklist.
 
 State the evidence per finding: which rule fired, where in the diff or file, and why the severity holds.
 

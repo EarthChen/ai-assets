@@ -18,9 +18,8 @@ React/TSX conventions. Load only the reference matching the current task branch.
 
 ## Always
 
-- Server Components by default; add `'use client'` only for interactivity.
-- React Testing Library for component tests; prefer `getByRole` queries.
-- Test-first: load the `tdd` skill; cross-stack testing principles: Read `../testing-principles/SKILL.md`.
+- In projects using Server Components, keep client boundaries around interactive code.
+- With React Testing Library, prefer `getByRole` queries.
 - Validate all Server Action input; sanitize everything reaching `dangerouslySetInnerHTML`.
 - Function components and hooks; leave legacy class components unless the change is non-trivial.
 

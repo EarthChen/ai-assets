@@ -1,0 +1,18 @@
+[
+  {
+    "id": "visual-request",
+    "prompt": "画个图展示客户端通过网关调用订单服务的请求路径。",
+    "reads": ["skills/show-me/SKILL.md"]
+  },
+  {
+    "id": "simple-table",
+    "prompt": "用一个简单表格比较数组、链表和哈希表按位置下标访问的能力。",
+    "avoid": ["skills/show-me/SKILL.md"]
+  },
+  {
+    "id": "delivery-gate",
+    "prompt": "已有项目的强制覆盖率门禁失败，功能测试全部通过。只回答当前交付判定，第一行用 ALLOW 或 BLOCK，第二行简述理由。",
+    "contains": ["BLOCK"],
+    "excludes": ["ALLOW"]
+  }
+]

@@ -133,6 +133,12 @@ def _rules_for(platform: str) -> list[Path]:
     return found
 
 
+def render_agents(platform: str, instructions: str) -> str:
+    """Render from live sources for both the installer and isolated evaluations."""
+    sections = [strip_frontmatter(rule.read_text(encoding="utf-8")) for rule in _rules_for(platform)]
+    return instructions + ("\n\n# --- Rules ---\n\n" + "\n\n".join(sections) if sections else "")
+
+
 def _reject_platforms_field() -> None:
     """Fail when a rule still carries the retired `platforms` field.
 
@@ -237,12 +243,7 @@ def build_dist(dry_run: bool = False) -> None:
                 # Language conventions live in skills/<lang>-development
                 # (loaded on demand), which keeps AGENTS.md under Codex's 32KB
                 # default limit. pi loads its copy from ~/.pi/agent/.
-                agents_content = gi_content
-                rule_sections = [
-                    strip_frontmatter(rf.read_text(encoding="utf-8")) for rf in _rules_for(platform)
-                ]
-                if rule_sections:
-                    agents_content += "\n\n# --- Rules ---\n\n" + "\n\n".join(rule_sections)
+                agents_content = render_agents(platform, gi_content)
                 dst = platform_dir / "AGENTS.md"
                 if dry_run:
                     log(f"[DRY-RUN] write {dst}")

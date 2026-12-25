@@ -1,6 +1,6 @@
 ---
 name: java-build-resolver
-description: Java/Maven/Gradle build, compilation, and dependency error resolution specialist. Automatically detects Spring Boot or Quarkus and applies framework-specific fixes. Fixes build errors, Java compiler errors, and Maven/Gradle issues with minimal changes. Use when Java builds fail.
+description: "Resolve persistent Java compilation failures, Maven/Gradle dependency conflicts and Spring Boot or Quarkus build issues. Keep obvious local errors inline."
 ---
 ## Framework Detection (run first)
 

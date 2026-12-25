@@ -5,16 +5,6 @@ description: "Use when writing or reviewing TypeScript/Node backend code or its 
 
 # TypeScript Backend
 
-Conventions for Node/TypeScript backend services.
+For integration tests read [integration-testing.md](references/integration-testing.md) for vitest/jest, supertest and testcontainers-node.
 
-Testing: Read `references/integration-testing.md` (vitest/jest, supertest, testcontainers-node).
-
-## Always
-
-- Testing principles (boundaries, sociable/solitary, narrow integration, isolation rules) live once in `../testing-principles/SKILL.md` (Read it); this skill carries only TypeScript specifics.
-- Test-first: load the `tdd` skill.
-- Every endpoint has at least one integration test asserting the persisted side effect — a status code alone proves nothing.
-
-## Completion criterion
-
-Every new service method has unit coverage.
+Done when tests verify each changed API contract: returned data for reads, the promised effect for writes, and the error contract for rejected requests. Where persistence matters, verify stored state independently of the response.

@@ -2,30 +2,29 @@
 
 个人统一 AI Agent 资产管理仓库。一处维护，全平台同步。
 
-> 仓库维护者文档：见 [CONTRIBUTING.md](CONTRIBUTING.md)（deploy 流水线、vendor 管理、build transforms、诊断步骤）。
+> 维护与部署见 [CONTRIBUTING.md](CONTRIBUTING.md)。自研指令的改前基线、对照测试和验收场景见 [指令行为回归](docs/instruction-checks.md)。
+
+自研指令 A/B 评测：改前执行 `uv run eval_instructions.py snapshot <新目录>`，改后执行 `uv run eval_instructions.py compare <同一目录>`。目录放在仓库外。对照阶段会通过 Rex 启动真实 pi 模型会话，默认最多并发 2 个。
 
 ## 支持平台
 
 | 平台 | 插件加载 | 脚本补充 |
 | ------ | --------- | --------- |
 | Cursor | rules, agents, MCP | local real-dir (rsync，不含 `skills/`) + skills/ → `~/.agents/skills/` |
-| Claude Code | skills, agents（软链到 `~/.claude/`） | `rules/common` → `~/.claude/rules/common`、`global-instructions.md` → `~/.claude/CLAUDE.md`（均为软链，无需 build） |
-| Codex | — | AGENTS.md (global-instructions + common rules) + skills/ → `~/.agents/skills/` |
-| pi | — | AGENTS.md + skills/ → `~/.agents/skills/`（与三方 symlink 同目录）+ pi/skills/ → `~/.pi/agent/skills/` + agents/ 与 pi/agents/ → `~/.pi/agent/agents/` |
+| Claude Code | — | skills、agents、全局指令、通用与 Claude 规则均软链到 `~/.claude/`，无需 build |
+| Codex | — | 生成的 AGENTS.md + skills/ → `~/.agents/skills/` |
+| pi | — | 生成的 AGENTS.md + 共享 skills → `~/.agents/skills/`，pi 专属 skills 及共享与专属 agents → `~/.pi/agent/` |
 
 ## 目录结构
 
 ```text
 ai-assets/
 ├── global-instructions.md     # 全局基础指令 (部署为 CLAUDE.md / AGENTS.md)
-├── rules/                     # 共享规则 (仅 common/；语言规则已合并到 skills/)
-│   └── common/                # 通用规则 (所有平台/项目始终加载)
-│       ├── common-coding-style.md
-│       ├── KarpathyGuide.md
-│       └── ...
-│   ├── (历史：java/、python/ 已合并到 skills/java-development/references/ 与 skills/python-development/references/)
+├── rules/                     # 语言约定在 skills/<lang>-development/ 按需加载
+│   ├── common/                # 跨平台常驻规则
+│   └── <platform>/            # 平台专属规则
 ├── skills/                    # 共享技能 (自有实目录；vendor skills 由 install.py symlink 安装)
-├── agents/                    # Subagent 定义 (Cursor + Claude + pi，12 个)
+├── agents/                    # 共享 Agent 定义（Cursor、Claude、pi）
 ├── pi/                        # pi 专属资源: skills/ + agents/ → ~/.pi/agent/ (仅 pi 加载)
 ├── docs/                      # 团队分享文档（能力、设计依据与工作流）
 ├── site/                      # VitePress 文档站源码（GitHub Pages，CI 部署）
@@ -52,10 +51,21 @@ ai-assets/
 └── third-party.json           # 三方插件清单
 ```
 
-## 安装
+## 快速开始
+
+在仓库根目录使用 uv 和 Python 3.10+。先查看命令和当前版本，这两步不会部署到用户目录：
 
 ```bash
-# 全平台 build + install（默认行为）
+uv run install.py --help
+uv run install.py version
+```
+
+## 安装
+
+省略子命令会先构建再安装。安装会写入用户目录，并执行共享技能安装步骤；只想生成仓库产物时使用 `build`。
+
+```bash
+# 默认构建，并安装到检测到的平台
 uv run install.py
 
 # 仅特定平台
@@ -65,15 +75,15 @@ uv run install.py --platform cursor
 uv run install.py --dry-run
 ```
 
-`install.py install` 会自动完成三方 skills 的 symlink 安装（mattpocock / anysearch / understand-anything / playwright-cli / yao-meta-skill / momo-tools；answer-me-with-html 只初始化 submodule），无需单独运行 `manual`。
+`install.py install` 同时处理共享技能及 `third-party.json` 中声明的安装项。`--platform` 选择平台部署目标，不会跳过共享步骤。
 
-### 子命令
+## 用法
 
 ```bash
 # 仅重建 _dist/（修改 rules/global-instructions.md/mcp.json 后）
 uv run install.py build
 
-# 仅安装 symlinks（新机器 / _dist/ 已是最新）
+# 使用已有构建产物部署 Cursor，并执行共享安装步骤
 uv run install.py install --platform cursor
 
 # 单个三方技能重装
@@ -85,31 +95,16 @@ uv run install.py version 1.2.0        # 设定指定版本
 uv run install.py version --bump patch # 递增版本号 (major/minor/patch)
 ```
 
-> `_dist/` 已提交到 git，clone 后插件可直接使用，无需先运行脚本。
+> 仓库提交了 `_dist/`，使用最新产物时可直接运行 `install`，无需先构建。
 > 修改 `rules/`、`global-instructions.md` 或 `mcp.json` 后运行 `uv run install.py build` 重新生成（`skills/`、`agents/` 不经过 build）；`uv run pytest` 会在 `_dist/` 过期时失败。
 
 ## 更新机制
 
-| 平台 | 方法 | 触发 |
-| -------- | ------ | -------- |
-| Cursor | `install.py install`（rsync real-dir） | 修改后 + 重启 |
-| Codex | 插件符号链接（skills 即时）；`~/.codex/AGENTS.md` 为副本 | skills 无需操作；AGENTS.md 需 build + install |
-| Claude Code | `install.py install` (local-directory marketplace, reinstall) | 无需 bump，reinstall 即刷新 |
-| pi | `install.py install --platform pi` | build + install |
-
-> 详见 [CONTRIBUTING.md - Update Mechanism — Detailed](CONTRIBUTING.md#update-mechanism--detailed)：Claude version-gating、
-> Cursor marketplace stale-cache 等踩坑记录。
+按[各平台安装方式](#各平台安装方式)区分软链和副本。详细刷新条件与平台限制见 [CONTRIBUTING.md](CONTRIBUTING.md#update-mechanism--detailed)。
 
 ## 架构原则
 
-**优先使用各平台原生插件系统，脚本仅处理插件无法覆盖的部分。**
-
-| 平台 | 插件系统管理 | 脚本补充 |
-| ------ | ------------- | --------- |
-| Cursor | rules, skills, agents, MCP | 复制仓库为 real-dir 本地插件（非 symlink） |
-| Claude Code | skills, agents, MCP | common rules, CLAUDE.md |
-| Codex | skills, MCP | AGENTS.md (含 common rules) |
-| pi | —（无兼容插件系统） | AGENTS.md, skills/agents symlink 直接部署 |
+自研资产的加载方式见[支持平台](#支持平台)。只有 Cursor 使用本仓库插件。平台特有的构建、部署和刷新条件见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ### 单一配置源原则
 
@@ -191,7 +186,7 @@ git submodule update --remote vendor/mattpocock-skills
 | ------ | ------ | ------ |
 | Cursor | `install.py install`（local real-dir，不含 `skills/`；skills 经 `~/.agents/skills/` symlink） | rsync `--delete` 重建，修改后重启 |
 | Codex | `~/.agents/skills/` symlink + AGENTS.md（不再注册 repo 插件，install 会禁用旧注册） | skills 经 symlink 即时跟踪 repo；AGENTS.md 需 build + install |
-| Claude Code | `install.py install`（`marketplace_source: "local"` → `marketplace add <REPO_ROOT>` + reinstall） | `install.py install` reinstall 即刷新；bump version 可选（诊断用） |
+| Claude Code | `install.py install --platform claude` 将自研资产软链到 `~/.claude/` | 已链接的 skills/agents 直接读取源文件；全局指令与规则在新会话生效 |
 | pi | `install.py install --platform pi` | build + install |
 
 ## Rules 系统详解
@@ -202,7 +197,8 @@ git submodule update --remote vendor/mattpocock-skills
 
 ```text
 rules/
-└── common/     # 通用规则：始终加载，适用所有项目
+├── common/       # 所有平台共享
+└── <platform>/   # 仅对应平台加载
 ```
 
 新增通用规则：在 `rules/common/` 添加 `.md` 文件，无需 frontmatter（build 为 Cursor 自动补 `description: "<文件名>"` 和 `alwaysApply: true`）。
@@ -248,7 +244,7 @@ Claude Code 不经过 build：`rules/common`、`rules/claude` 整个目录软链
 ### Codex 32KB 限制
 
 Codex `~/.codex/AGENTS.md` 默认限制 32KB (`project_doc_max_bytes`)。
-本项目嵌入 `global-instructions.md` + `rules/common/`，当前共 12.6KB；语言规则通过 Skills 按需提供，不占常驻预算。组成细节见 `CONTRIBUTING.md` 的 Codex AGENTS.md 32KB Limit 一节。
+构建嵌入全局指令、通用规则及对应平台规则。语言约定通过 Skills 按需加载。预算与检查方法见 `CONTRIBUTING.md` 的 Codex AGENTS.md 32KB Limit 一节。
 
 如需调大：在 `~/.codex/config.toml` 设置 `project_doc_max_bytes = 131072`。
 
@@ -288,7 +284,7 @@ MCP 配置中使用 `_platforms` 字段：
 
 ## 新增语言规则（Java / Python / 等）
 
-语言规则放在 `skills/<lang>-development/references/` 而不是 `rules/<lang>/`，由 skill description 触发加载。增加新语言：新建 `skills/<lang>-development/` + 写 SKILL.md + 在 `references/` 里放主题文档；如有项目级语言规则仍可放 `rules/<lang>/` 并用 `globs`/`paths` 触发。
+语言约定放在 `skills/<lang>-development/references/`，由对应 `SKILL.md` 按任务引导读取。`rules/<platform>/` 只按平台路由，不按编程语言路由。
 
 ## 三方插件
 

@@ -8,11 +8,10 @@ Use `git worktree`.
 
 - Create: `git worktree add -b <branch> <path> <base>`.
 - Place worktrees outside the repo directory, as a sibling `../<repo>-<branch>`: a nested worktree pollutes file search and tooling scans.
-- Remove after merge: `git worktree remove <path>`, then `git worktree prune`.
+- After authorized cleanup checks in `git-workflow`, remove only the clean task-owned worktree with `git worktree remove <path>`.
 
 ## Rules
 
 - One branch, one worktree: a branch checks out in one place only.
-- Dependencies and env files (`node_modules/`, `.venv/`, `.env`) stay in the original tree. Reinstall or copy them into the worktree before you run anything.
-- Move an uncommitted change into the worktree with a copy of its paths, then `git status` there: the list must match the change. The original tree still shows those paths as modified after the merge: `git restore` them before its branch takes in the default branch.
-- Leave no stale worktree behind.
+- Set up dependencies using the project workflow. Keep secrets in their authorized environment.
+- Transfer only the requested delta, then compare the resulting diff with the intended changes. Preserve the original working tree and index. Report any remaining local changes or retained worktrees.

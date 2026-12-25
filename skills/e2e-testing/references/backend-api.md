@@ -2,7 +2,7 @@
 
 Reference for backend E2E testing: testing a service through its public HTTP interface against a running environment with real dependencies. Consumed by the `e2e-testing` skill (backend branch) and the `e2e-runner` agent.
 
-Boundary: mocked dependencies make the suite an integration test, not E2E. Load/performance testing is a separate discipline. Full testing ladder and cross-stack principles: Read `../../testing-principles/SKILL.md`.
+Boundary: mocked dependencies make the suite an integration test, not E2E. Load/performance testing is a separate discipline.
 
 ## Tool Selection by Stack
 
@@ -21,11 +21,11 @@ The worked examples below (Python / TypeScript / Java) illustrate the three-laye
 
 ## The Three-Layer Assertion
 
-Every E2E test asserts three layers — a `200` alone proves little:
+Assert the applicable layers of the HTTP contract — a `200` alone proves little:
 
 1. **Status code** — the HTTP outcome
 2. **Response schema** — the shape matches the contract (OpenAPI spec when present)
-3. **Persisted side effect** — the data actually landed: follow-up GET or direct DB query
+3. **Business result** — check returned values for reads, verify promised persistence with a follow-up GET or DB query for writes, and verify rejected operations leave protected state unchanged.
 
 ### Python (pytest + httpx)
 

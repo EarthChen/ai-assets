@@ -1,53 +1,45 @@
 ---
 name: ship-to-test
-description: "Ship each workspace project's feature branch to the test branch: commit, push, merge into the target branch (`test` by default), push (triggers CI/CD), deploy changed artifacts at test-SNAPSHOT."
+description: "Preview selected feature branches, then ship approved changes to a test branch and publish approved test-SNAPSHOT artifacts."
 disable-model-invocation: true
-argument-hint: "[branch]  test-environment branch to merge into (default: test)"
+argument-hint: "[branch] [projects...]  e.g. test service-a service-b; default branch argument: test"
 ---
 
 # Ship to Test
 
-Pushing the target branch triggers the test environment's CI/CD — the whole point of this workflow. The pushed pipeline is the only validator: a project ends when its push and artifact deploy, if any, succeed. A target branch with nothing new stays unpushed.
+A target push triggers test CI/CD. Report push, pipeline and artifact status separately. A successful push proves submission, not that CI passed.
 
-## Discovery
+## Preflight before any mutation
 
-- Workspace root = current working directory.
-- Projects = first-level subdirectories containing `.git` (repo or worktree); other subdirectories are skipped, nothing deeper is scanned.
-- The workspace root being itself a git repository → single-project mode on it.
-- Process projects sequentially, producers before consumers: order projects topologically by inter-project artifact dependencies (project A depends on project B when A's build manifest declares an artifact B publishes); unrelated projects keep discovery order.
-
-## Guards
-
-Run before any mutation. Each guard fails only its project (see **Failure & isolation**):
-
-- No remote configured
-- The current branch is the target branch itself
-- A merge/rebase already in progress — an unfinished merge belongs to its owner
-- The target branch checked out in another worktree — git allows one checkout per branch
+1. Discover the current repository or, from a workspace, its first-level Git repositories. With arguments, the first token is always the target branch; specify `test` explicitly before project names. Select only named projects or the current single repository. If selection is unclear, list candidates and ask. Order selected producers before consumers. Independent read-only preflights may run in parallel; execute approved projects sequentially.
+2. For each project verify the remote, default branch, protection policy, source and target. Require a named, unprotected feature branch and an existing remote test-environment branch (`test` by default; alternatives require project evidence and explicit selection). Reject identical branches, a default branch on either side, detached HEAD, unfinished Git operations and a target checked out elsewhere. Unknown branch safety blocks that project.
+3. Inspect outgoing commits, staged, unstaged and untracked changes, and any local target divergence. Block unexpected target-only commits and projects with unrelated edits in the shipping checkout. Preserve the original index and tree on a blocked preflight.
+4. For each producer that may need publication, inspect the deploy command, required configuration, target repository, version mechanism and available permission evidence without writing or exposing secrets. List all coordinates the command can publish, including parent POMs and siblings. Before any commit or push, block the producer and its dependent consumers if the scope is unknown, a prerequisite is missing or the required version cannot be published. Report unverified permissions separately; a preflight is not proof of deployment.
+5. Show one plan: projects, branches, outgoing changes, dependency rewrites, pushes and all possible publications. Obtain approval before writes. Reconfirm only if scope expands. Apply `git-workflow` and `code-quality-gate` §4 before publication. Reuse checks for unchanged work, including prior independent reviews; cover previously unreviewed risks. Block consumers of a blocked producer.
 
 ## Service dependencies
 
 An inter-service dependency is an artifact one workspace project publishes and another declares in its build manifest; it integrates through the remote artifact repository, never through git. Artifacts consumed only by services outside the workspace are out of scope — their versions belong to their owners.
 
-- **Version** — both sides always read `test-SNAPSHOT`: the consumer's declaration and the producer's published version. When committing (step 1) or resolving a manifest conflict, rewrite any inter-project dependency declared at another version to `test-SNAPSHOT` and fold the fix into the commit.
+- **Version** — publish and consume `test-SNAPSHOT` only for approved dependencies between selected projects. Include each required manifest edit in the plan, even on a clean branch. If a required rewrite is not approved, block the affected project.
 
 ## Per-Project Pipeline
 
 The project's current branch is its feature branch; the **target branch** is the one named in the invocation argument (`test` when none is given). Every step ends on its stated criterion.
 
-1. **Commit the working tree** — skip when the tree is already clean. Otherwise:
-   - **Commit** by loading the `git-workflow` skill: analyze the diff and create conventional, atomic commits (one concern per commit), committing directly, without confirmation.
-   - **Secret scan before each `git commit`**: `gitleaks git --staged` when gitleaks is installed, else grep the added lines of the staged diff for common key/token patterns: `git diff --cached -U0 | grep '^+' | grep -iE 'BEGIN [A-Z ]*PRIVATE KEY|AKIA[0-9A-Z]{16}|(api[_-]?key|secret|token|password)["'\'']?[[:space:]]*[:=][[:space:]]*["'\''][^"'\'']{8,}'`. A hit fails the project and hands off: unstage, leave the working tree untouched, and report the hit.
+1. **Commit approved changes** — apply only planned manifest edits. Skip if there is nothing to commit.
+   - Follow `git-workflow` for atomic commits. If unrelated edits would enter the commit or follow the branch switch, stop before mutation.
+   - Before each commit scan the staged delta with a redacting secret scanner (e.g. `gitleaks git --staged --redact`) or inspect added lines locally without printing values. On a hit or incomplete scan, undo only staging introduced by this run, preserve user edits and report the affected paths.
    - Done when the tree is clean.
-2. **Push the feature branch** — add `-u` when upstream is missing. Rejected because the remote branch moved → **Feature-branch catch-up**. Done when the branch is on the remote.
-3. **Switch to the target branch** — fetch, create a local target branch tracking `origin/<target>` when missing (remote has no target branch → fail the project), then sync the local target branch with its remote counterpart merge-style: the target is a shared branch, so it moves by merge only. Done when sitting on a target branch even with its remote counterpart.
+2. **Push the feature branch** — verify the reviewed outgoing delta still matches the approved plan. Add `-u` when upstream is missing. Rejected because the remote branch moved → **Feature-branch catch-up**. Done when the intended commit is on the remote.
+3. **Switch to the target branch** — fetch and recheck branch safety. Create a local tracking branch if missing, otherwise fast-forward only to `origin/<target>`. Stop on divergence.
 4. **Merge the feature branch** — default merge commit, keeping full history on the shared branch. `Already up to date` → record "nothing to merge" and continue at step 5. Conflicts → **Conflict resolution**. Done when the merge commit exists.
-5. **Push the target branch** — skip when the local target branch equals `origin/<target>`. Done when the push succeeds or the push is skipped.
-6. **Deploy changed artifacts** — skip unless the project publishes an artifact consumed by a sibling project and its target branch moved during this ship (step 3 sync or step 4 merge). Otherwise:
-   - Deploy from the target branch, at `test-SNAPSHOT`, with the project's own deploy command and version mechanism, skipping test execution (`mvn deploy -DskipTests` for Maven). In a multi-module project, deploy the whole parent module from the project root rather than a single child module.
-   - Verify the published version is `test-SNAPSHOT`. If the project cannot publish at it, fail the project and hand off.
-   - Retry once on transient failure.
-   - Done when the artifact is deployed at `test-SNAPSHOT`.
+5. **Push the target branch** — verify the outgoing commits and conflict resolutions against the plan and §4 review; stop on unapproved changes. Skip if unchanged. Verify the resulting remote SHA.
+6. **Verify producer artifacts** — before continuing to any selected consumer, record the producer's final remote target SHA. For each required coordinate, check whether the published `test-SNAPSHOT` corresponds to that SHA (build metadata or a successful publication record identifying the commit and artifact). A version string or a skipped push alone proves nothing.
+   - Skip deployment only for verified current artifacts. Otherwise deploy from the verified target commit with the project's command and required checks, even if step 3 fast-forwarded and step 5 skipped the push.
+   - Recheck the actual publication set against the plan. A parent build is allowed only if every artifact it publishes was approved. If scope is unknown, expanded or deployment is not authorized, stop before publishing and block dependent consumers.
+   - Retry once only for a confirmed transient failure with no publication. If status is uncertain, verify it before retrying.
+   - Done when each required coordinate is verified current or a successful deployment from the recorded SHA is confirmed in the artifact repository. Block consumers on missing evidence or a changed target.
 7. **Restore** — back on the feature branch, then the next project. Done when sitting on the feature branch with a clean working tree.
 
 ## Feature-branch catch-up
@@ -55,7 +47,7 @@ The project's current branch is its feature branch; the **target branch** is the
 A feature push rejected as non-fast-forward means the remote feature branch moved — typically another worktree or a teammate pushed to it. A branch others push to moves by merge only, same as the target:
 
 1. **Integrate** — fetch, then merge `origin/<feature>` into the local feature branch. Conflicts → **Conflict resolution**. Done when the merge commit exists.
-2. **Retry the push** — done when the push succeeds; rejected again → hand off per **Failure & isolation**.
+2. **Retry the push** — recheck scope and review as in step 2 before retrying once. A second rejection goes to **Failure & isolation**.
 
 ## Conflict resolution
 
@@ -68,9 +60,9 @@ Human rejection ends the project: `git merge --abort`, fail the project. Abort i
 ## Failure & isolation
 
 - A remote rejection is a hand-off to the human: fail the project as-is — rebase, force-push, and retry stay the human's call. One exception recovers in-workflow: a feature push rejected because the remote branch moved goes through **Feature-branch catch-up** first.
-- A deploy failure after a successful target push is a hand-off to the human: the target stays pushed, the project fails with reason "deploy failed", and every not-yet-shipped consumer is reported with a stale-artifact warning.
-- Every failure path restores the project to a clean feature branch before moving on (`git merge --abort` + switch back when mid-merge). Exception: a step 1 secret-scan hit keeps the uncommitted changes in the working tree — never discard the user's work. One project's failure stays inside that project.
+- If publication fails or cannot be verified, preserve completed pushes and report the affected coordinates. Skip all dependent consumers, including transitive ones; name the blocked dependency in each result.
+- On failure, abort only a merge this run started. Return to the original branch if safe. Preserve user edits and the index; report remaining state and any completed remote operations. Continue only with independent projects.
 
 ## Final report
 
-Per-project table: project, feature branch, commits created, merge result (merged / nothing to merge / failed with reason), target branch pushed or not, deploy result (`deployed <artifact>@test-SNAPSHOT` / skipped / failed), warnings (stale-artifact warning for every not-yet-shipped consumer after a deploy failure).
+Per-project table: project, feature branch, commits created, merge result (merged / nothing to merge / failed with reason), target push and CI status (including pending or unknown), target SHA, artifact coordinates and evidence (current / deployed / failed / unknown), and any blocked consumers.

@@ -1,6 +1,6 @@
 # Refactor Rules
 
-Execution rules for repo-wide entropy reclamation. This file is the single source of truth: the `refactor-clean` skill (inline) and the `refactor-cleaner` agent (dispatched) both execute it end-to-end. Read it in full before acting.
+Shared execution rules for inline and delegated work. Preserve the caller's mode and scope. If edit permission is absent or unclear, use **Audit**: inspect read-only, then go from **Prove Or Reject A Candidate** directly to **Report The Outcome**. Only authorized **Apply** work enters implementation and verification. Safety alone never grants permission.
 
 Core rule: a scanner produces candidates; only consumer, ownership, history, and verification evidence justify deletion. Prefer a few proved cuts over a long speculative list. Finding nothing safe to remove is a valid result.
 
