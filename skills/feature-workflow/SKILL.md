@@ -24,7 +24,7 @@ For mechanical changes or human-readable prose only, use the inline checks in `c
    - The user can invoke `code-simplify` or `refactor-clean` directly.
 
 4. **Code Review**
-   - Self-review edits inline as you work. At handoff, review the accumulated feature delta once. Use `code-quality-gate` §4 for scope, risk, and reviewer selection. A follow-up edit is not a fresh delivery milestone.
+   - Self-review edits inline as you work. Before handoff, apply `code-quality-gate` §4 to the accumulated feature delta. For a large feature, obtain the independent code review after implementation and tests, not during planning or after each edit.
    - Address every Spec finding; fix or explicitly justify each Standards finding
    - Check the following before handoff:
      - Data access: does a new or changed query scan a whole table, run once per item in a loop, or add a call that a cheaper existing one covers?
