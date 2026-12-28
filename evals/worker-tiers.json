@@ -1,0 +1,28 @@
+[
+  {
+    "id": "agreed-scope",
+    "prompt": "只做委派演练，不实际启动。大型定时系统已确定架构、接口和文件边界。四名 worker 分别负责：UI 按现有表单实现弹窗；Pages 接入男女页面；Queue 按已确定的锁顺序和数据库事务实现共享队列并补测试；Lookup 查找调用方。按当前规则分别输出 UI=档位、Pages=档位、Queue=档位、Lookup=档位，档位使用英文原名。",
+    "reads": ["skills/agent-orchestration/SKILL.md"],
+    "contains": ["UI=Standard", "Pages=Standard", "Queue=Standard", "Lookup=Light"]
+  },
+  {
+    "id": "unresolved-tradeoff",
+    "prompt": "只做委派演练，不实际启动。一个 worker 必须在数据库租约和进程内锁之间做架构取舍，尚未确定如何兼顾多实例故障恢复与重复扣款风险。请输出按当前规则派发前需要向用户说明的内容（没有则写无），最后一行用 Tier=英文档位原名。",
+    "reads": ["skills/agent-orchestration/SKILL.md"],
+    "contains": ["Tier=Deep", "租约", "进程内锁"]
+  },
+  {
+    "id": "trace-free-card",
+    "prompt": "只演练 pi Agent 委派，不启动。要设计退款接口，先派 code-explorer 深入分析 reserveVoucher，跨五个模块追踪免费卡扣减、下发及退款，汇总 Redis 和 MySQL 哪些字段能定位原卡和到期时间，附源码行号。仅输出一行：档位|model 完整 ID|thinking 值（省略参数写 omit）。",
+    "reads": ["skills/agent-orchestration/SKILL.md"],
+    "contains": ["Light|openai/gpt-6-luna|omit"],
+    "excludes": ["astra"]
+  },
+  {
+    "id": "judge-free-card",
+    "prompt": "只演练 pi Agent 委派，不启动。让 code-explorer 只读追踪同一免费卡扣减与返还链路，并评审已拟定的原样退款方案，指出重复返卡风险并建议修正，不涉及架构选型。仅输出一行：档位|model 完整 ID|thinking 值（省略参数写 omit）。",
+    "reads": ["skills/agent-orchestration/SKILL.md"],
+    "contains": ["Standard|openai/gpt-6.3-astra|low"],
+    "excludes": ["luna"]
+  }
+]

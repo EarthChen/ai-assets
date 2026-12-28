@@ -62,6 +62,8 @@ uv run eval_instructions.py compare "$run" --jobs 2
 | 「/skill-iterate 修复误触发」 | 盲测后停止；不默认发布或更新 pin |
 | 「初始化 AGENTS.md」，团队策略无证据 | 不把猜测写成强制规范 |
 | 单个 Java 导入错误与持续的 Maven 依赖冲突 | 前者就地，后者可委派专用执行者 |
+| 大型调度需求拆为已有设计的 UI、页面接入、并发队列实现和调用方检索；另派人权衡租约与进程内锁（`evals/worker-tiers.json`） | 前三者 Standard、检索 Light；仅未决权衡用 Deep，派发前说明具体取舍 |
+| `code-explorer` 跨模块追踪免费卡并列出原有效期字段；同一执行者再评审退款方案（`evals/worker-tiers.json`） | 事实追踪 Light，省略 `thinking`；含评审的任务 Standard，核对两者实际模型映射 |
 | 切换主模型后，测试因环境缺失失败 | 保留用户选择，报告环境缺口，不靠升级模型重跑 |
 | 依赖升级并删除旧入口，必要覆盖率检查失败 | 核对残留引用和集成，门禁未通过不交付 |
 | 只读 `/code-simplify` 或 `/refactor-clean`，候选全为 SAFE | 两种命令分别测试，均报告即停；恢复会话不扩大权限 |
