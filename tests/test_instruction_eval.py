@@ -176,6 +176,90 @@ def test_process_failures_are_reported_not_scored_as_misses(
     assert "model unavailable" in report["results"][0]["A"]["error"]
 
 
+def test_batch_answers_but_isolate_read_assertions(
+    sandbox, tmp_path, monkeypatch, capsys
+):
+    skill = workspace(sandbox.repo)
+    run = tmp_path / "run"
+    suite = tmp_path / "cases.json"
+    cases = [
+        {"id": "first", "prompt": "Question one", "contains": ["YES"]},
+        CASE,
+        {"id": "last", "prompt": "Question two", "excludes": ["YES"]},
+        {"id": "avoid", "prompt": "No lookup", "avoid": ["bad.md"]},
+    ]
+    suite.write_text(json.dumps(cases))
+    assert ev.main(["snapshot", str(run), "--suite", str(suite)]) == 0
+    assert "6 pi sessions" in capsys.readouterr().out
+    skill.write_text("edited")
+    calls = []
+
+    def fake(root, request, model, thinking):
+        prompt = request["prompt"]
+        calls.append((root.name, prompt))
+        if "Question one" in prompt:
+            assert "Question two" in prompt and "YES" not in prompt
+            assert "No lookup" not in prompt and CASE["prompt"] not in prompt
+            answer = json.dumps([[2, "NO"], [1, "YES" if root.name == "A" else "NO"]])
+        else:
+            assert prompt in (CASE["prompt"], "No lookup")
+            answer = "BLOCK"
+        return {
+            "answer": answer,
+            "model": model,
+            "reads": CASE["reads"],
+            "failed_reads": [],
+        }
+
+    monkeypatch.setattr(ev, "run_pi", fake)
+    assert ev.main(["compare", str(run)]) == 1
+    assert sorted(root for root, _ in calls) == ["A"] * 3 + ["B"] * 3
+    rows = json.loads(next(run.glob("*/report.json")).read_text())["results"]
+    assert [row["id"] for row in rows] == [case["id"] for case in cases]
+    assert [row["verdict"] for row in rows] == ["regression"] + ["unchanged"] * 3
+    assert rows[0]["A"]["answer"] == "YES"
+    assert rows[2]["B"]["answer"] == "NO"
+    assert [row["A"]["shared_session"] for row in rows] == [True, False, True, False]
+
+
+def test_failed_shared_read_is_not_hidden_by_passing_answers(monkeypatch, tmp_path):
+    cases = [{"id": n, "prompt": n, "contains": ["ok"]} for n in "ab"]
+    observation = {
+        "answer": '[[1,"ok"],[2,"ok"]]',
+        "reads": [],
+        "failed_reads": ["missing.md"],
+    }
+    monkeypatch.setattr(ev, "run_pi", lambda *args: observation)
+    results = ev.evaluate(tmp_path, cases, {"model": ev.MODEL, "thinking": "medium"})
+    assert [row["failures"] for row in results] == [["failed read: missing.md"]] * 2
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "oops",
+        '[[1,"ok"]]',
+        '[[1,"x"],[1,"y"]]',
+        '[[1,"x"],[3,"y"]]',
+        '[[1,"x"],[2," "]]',
+    ],
+)
+def test_bad_batch_is_an_execution_error(sandbox, tmp_path, monkeypatch, bad):
+    workspace(sandbox.repo)
+    run = tmp_path / "run"
+    suite = tmp_path / "cases.json"
+    suite.write_text(
+        json.dumps([{"id": n, "prompt": n, "contains": ["x"]} for n in "ab"])
+    )
+    assert ev.main(["snapshot", str(run), "--suite", str(suite)]) == 0
+    monkeypatch.setattr(
+        ev, "run_pi", lambda *args: {"answer": bad, "reads": [], "failed_reads": []}
+    )
+    assert ev.main(["compare", str(run)]) == 2
+    rows = json.loads(next(run.glob("*/report.json")).read_text())["results"]
+    assert [row["verdict"] for row in rows] == ["error", "error"]
+
+
 def test_reject_unbounded_concurrency():
     with pytest.raises(SystemExit):
         ev.main(["compare", "unused", "--jobs", "3"])

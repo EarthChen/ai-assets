@@ -232,12 +232,66 @@ def run_pi(root: Path, case: dict, model: str, thinking: str) -> dict:
             return observe(events, root, model)
 
 
-def evaluate(root: Path, case: dict, config: dict) -> dict:
+def session_groups(cases: list[dict]) -> list[list[dict]]:
+    groups: list[list[dict]] = []
+    answers: list[dict] = []
+    for case in cases:
+        if "reads" in case or "avoid" in case:
+            groups.append([case])
+        else:
+            if not answers:
+                groups.append(answers)
+            answers.append(case)
+    return groups
+
+
+def batch_request(cases: list[dict]) -> dict:
+    questions = [[i, case["prompt"]] for i, case in enumerate(cases, 1)]
+    return {
+        "id": "answers",
+        "prompt": (
+            "以下每项是独立场景，格式为 [题号, 题目]。各题的授权和条件互不继承。"
+            "每题的输出要求仅适用于该题答案。只输出 JSON 数组，每个题号一次，"
+            '格式为 [[1,"第一题答案"],[2,"第二题答案"]]。答案为字符串，换行用 \\n 转义。\n'
+            + json.dumps(questions, ensure_ascii=False)
+        ),
+    }
+
+
+def parse_answers(raw: str, count: int) -> list[str]:
     try:
-        observation = run_pi(root, case, config["model"], config["thinking"])
-        return {**observation, "failures": failures(case, observation)}
+        items = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"Invalid batch JSON: {exc}") from exc
+    if not isinstance(items, list) or len(items) != count:
+        raise ValueError(f"Expected {count} batch answers")
+    answers: dict[int, str] = {}
+    for item in items:
+        if not isinstance(item, list) or len(item) != 2:
+            raise ValueError("Expected [number, answer] pairs")
+        number, answer = item
+        if type(number) is not int or not 1 <= number <= count or number in answers:
+            raise ValueError("Invalid or duplicate batch question number")
+        if not isinstance(answer, str) or not answer.strip():
+            raise ValueError(f"Invalid answer for question {number}")
+        answers[number] = answer.strip()
+    return [answers[i] for i in range(1, count + 1)]
+
+
+def evaluate(root: Path, cases: list[dict], config: dict) -> list[dict]:
+    try:
+        batched = len(cases) > 1
+        request = batch_request(cases) if batched else cases[0]
+        observation = run_pi(root, request, config["model"], config["thinking"])
+        raw = observation["answer"]
+        answers = parse_answers(raw, len(cases)) if batched else [raw]
+        results = []
+        for case, answer in zip(cases, answers, strict=True):
+            result = {**observation, "answer": answer, "shared_session": batched}
+            results.append({**result, "failures": failures(case, result)})
+        return results
     except (OSError, ValueError, KeyError, TypeError) as exc:
-        return {"error": str(exc)}
+        return [{"error": str(exc)} for _ in cases]
 
 
 def save(path: Path, data: dict) -> None:
@@ -266,24 +320,32 @@ def compare(folder: Path, jobs: int) -> int:
     snapshot(b)
     copy_fixtures(a, b, plan.get("fixtures", []))
     candidate = digest(b)
-    rows = []
-    report = {**plan, "candidate": candidate, "jobs": jobs, "results": rows}
+    groups = session_groups(plan["cases"])
+    report = {**plan, "candidate": candidate, "jobs": jobs, "sessions": 2 * len(groups)}
     print(f"Report: {output / 'report.json'}", flush=True)
+    completed = {}
     with ThreadPoolExecutor(max_workers=jobs) as pool:
-        for case in plan["cases"]:
-            pair = [pool.submit(evaluate, root, case, plan) for root in (a, b)]
-            first, second = (future.result() for future in pair)
-            status = (
-                "error"
-                if "error" in first or "error" in second
-                else verdict(
-                    first["failures"], second["failures"], candidate != plan["baseline"]
+        for group in groups:
+            pair = [pool.submit(evaluate, root, group, plan) for root in (a, b)]
+            before, after = (future.result() for future in pair)
+            for case, first, second in zip(group, before, after, strict=True):
+                status = (
+                    "error"
+                    if "error" in first or "error" in second
+                    else verdict(
+                        first["failures"],
+                        second["failures"],
+                        candidate != plan["baseline"],
+                    )
                 )
-            )
-            rows.append({"id": case["id"], "A": first, "B": second, "verdict": status})
+                key = case["id"]
+                completed[key] = {"id": key, "A": first, "B": second, "verdict": status}
+                print(key, status, flush=True)
+            report["results"] = [
+                completed[c["id"]] for c in plan["cases"] if c["id"] in completed
+            ]
             save(output / "report.json", {**report, "verdict": "incomplete"})
-            print(case["id"], status, flush=True)
-    statuses = {row["verdict"] for row in rows}
+    statuses = {row["verdict"] for row in completed.values()}
     if digest(a) != plan["baseline"] or digest(b) != candidate:
         statuses.add("error")
         report["error"] = "Snapshot changed during evaluation"
@@ -346,7 +408,7 @@ def main(argv: list[str] | None = None) -> int:
         checksum = hashlib.sha256((folder / "plan.json").read_bytes()).hexdigest()
         (folder / "plan.sha256").write_text(checksum + "\n", encoding="utf-8")
         print(
-            f"Frozen: {folder} ({len(cases)} pairs, {2 * len(cases)} pi sessions per comparison)"
+            f"Frozen: {folder} ({len(cases)} pairs, {2 * len(session_groups(cases))} pi sessions per comparison)"
         )
         return 0
     except (OSError, ValueError, TypeError, KeyError) as exc:

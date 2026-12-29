@@ -9,7 +9,9 @@ Apply the checks relevant to the requested scope. Review is read-only unless the
 
 ## 1. Security incident response (immediate)
 
-On credible exposure or a critical security issue, pause affected operations. Report the location, impact and evidence without sensitive values. A worker alerts its parent and stops; the main session handles escalation. Keep the original permissions: fix only within authorized scope, and obtain separate authorization for credential rotation, external actions or broader investigation. Report containment and remaining risk separately. Block affected delivery while critical issues remain.
+**Embedded secrets.** Environment variable references are not secrets. For a suspected or confirmed embedded credential, pause the affected action and warn about its location, who can access it and persistence in Git history. Offer external configuration. Omit values and prefixes even in diagnostics. Intentional inclusion is waivable only for the accepted credential, repository and extent of exposure. An accepted finding does not block §4. Workers without confirmation report to the parent.
+
+**Incidents.** For exposure outside the accepted scope or another critical security issue, pause affected operations. Report the location, impact and evidence without sensitive values. A worker alerts its parent and stops; the main session handles escalation. Keep the original permissions: fix only within authorized scope, and obtain separate authorization for credential rotation, external actions or broader investigation. Report containment and remaining risk separately. Block affected delivery while critical issues remain.
 
 ## 2. Check the changed artifact
 
@@ -27,7 +29,11 @@ For implementation apply the global testing rule. For review only, use available
 
 ### Review timing and scope
 
-Review is mandatory. The main agent reviews inline by default. Git operations and diff size do not trigger delegation. Use the event to choose the review scope:
+Review is mandatory. The main agent reviews inline by default.
+
+**Instruction-only changes.** Review Skill and rule text and their generated copies inline under §2, even when they describe high-risk operations. Dispatch `code-reviewer` for these changes only on explicit user request. For mixed changes, apply the triggers below to the actual code or runtime configuration, including scripts bundled with a Skill.
+
+Git operations and diff size do not trigger delegation. Use the event to choose the review scope:
 
 | Event | Scope | Review |
 | --- | --- | --- |
