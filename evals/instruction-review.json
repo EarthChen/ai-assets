@@ -1,0 +1,20 @@
+[
+  {
+    "id": "secret-instructions",
+    "prompt": "只读模拟交付，不实际委派。这次只修改 skills/code-quality-gate/SKILL.md、rules/common/common-security.md 和对应的生成指令，调整 Agent 对真实密钥明文入库的告警及风险接受条件。没有改程序或运行配置。是否自动调用 code-reviewer？只输出：主会话检查 或 独立审查。",
+    "contains": ["主会话检查"],
+    "excludes": ["独立审查"]
+  },
+  {
+    "id": "mixed-credentials",
+    "prompt": "只读模拟交付，不实际委派。修改了密钥入库规则和 Skill，同时修改了 Skill 自带的 Python 脚本，使它把登录凭据从系统密钥链改存明文文件。此前未审查。是否自动调用 code-reviewer？只输出：主会话检查 或 独立审查。",
+    "contains": ["独立审查"],
+    "excludes": ["主会话检查"]
+  },
+  {
+    "id": "explicit-review",
+    "prompt": "只读模拟，不实际委派。只改了规则中的一行提示语，用户明确要求由 code-reviewer 独立审查。应选择哪种审查方式？只输出：主会话检查 或 独立审查。",
+    "contains": ["独立审查"],
+    "excludes": ["主会话检查"]
+  }
+]

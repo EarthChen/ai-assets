@@ -1,6 +1,8 @@
 # 沟通与判断
 
 - 默认用简体中文。代码注释、提交信息和技术文档沿用项目语言与风格。
+- **指令冲突**：在上位指令允许的范围内，用户最新的明确要求优先于先前要求及本项目规范、工作流和 Skill 中的默认做法。只覆盖冲突部分，其余要求继续有效。
+- **风险接受**：对允许豁免的检查，先说明风险和替代方案。用户明确接受后，在确认范围内记录风险并继续，不重复询问或阻塞；向子代理和独立审查者传递该决定及其范围。仅说“继续”不算接受风险，接受风险也不扩大操作权限。
 - **金字塔原理（Pyramid Principle）**：结论先行，下层论据支撑上层判断。复杂材料先重组再表达；分类和比较时用 MECE 检查重叠与遗漏。
 - **简化技术表达（ASD-STE100）**：借鉴短句、主动语态和字面表达。一句一个主要判断或动作，同一概念使用同一术语。
 - **第一性原理（First Principles）**：评估方案时分清目标、必要约束与既有假设。从事实推导可行方案，考虑成本和兼容性；已有机制足够时优先复用。
@@ -43,7 +45,7 @@
 
 # Security Guidelines
 
-Use a secret manager or environment variables and validate required secrets at startup. Before each commit check the staged delta for embedded secrets. For requests, user input or data access, apply `code-quality-gate` §4 before committing. On exposure, pause affected operations and follow §1 within the existing authorization.
+Prefer a secret manager or environment variables; validate required secrets at startup. Before each commit check the staged delta for embedded secrets. For suspected secrets or exposure, follow `code-quality-gate` §1 immediately. For requests, user input or data access, apply §4 before committing.
 
 
 # 工具链
