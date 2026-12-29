@@ -46,12 +46,16 @@ For external services that cannot run locally, test against a faithful double (W
 
 ## Property Tests
 
-State a property that cannot be false, then let a generation library throw thousands of inputs at it — generated inputs do not share the author's bias, so they reach the edge cases hand-picked examples miss. Recurring properties:
+When examples alone leave a large input space unexplored, pair a concrete regression example with a property over generated inputs. For state machines, generate event sequences including retries and out-of-order events. Check transitions and invariants after each step, including rejected operations. Recurring properties:
 
 - **Round-trip**: encode then decode returns the input (serialization, parsing)
 - **Invariant**: holds after every operation (balance never negative, output always sorted)
 - **Idempotency**: running a migration, normalization, or retry twice equals running it once
 - **Equivalence**: the optimized path matches the naive-but-correct reference
+
+For parsers with complex input formats, consider bounded fuzzing with explicit failure criteria. For either technique, minimize failures and preserve a replayable counterexample in the existing suite.
+
+For high-risk contracts with a precise model, consider formal verification. Report the property, assumptions and bounds checked; passing generated examples is not a proof.
 
 Libraries: fast-check (JS/TS), Hypothesis (Python), jqwik (Java).
 
