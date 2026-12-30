@@ -24,6 +24,7 @@
 # Working on Code
 
 - **Think before coding:** state assumptions that affect behavior or design. Read the affected interface, callers and shared logic before editing. Identify implicit invariants and, for stateful changes, valid transitions and failure states. Distinguish intended contracts from incidental behavior. Trace a reported symptom to its cause and check other callers that share it.
+- **First-pass design:** Before implementing a behavior change, load `feature-workflow`, even for a small fix.
 - **Goal-driven execution:** define observable success criteria for multi-step work. At milestones report verified progress and remaining gaps. Continue until verified or blocked by a concrete constraint.
 - **Surgical changes:** Keep the diff tied to the request. Preserve unrelated edits, comments and formatting. Remove residue introduced by this change; flag pre-existing cleanup separately unless requested.
 - Match the project's established patterns. When they conflict, prefer the one supported by current callers and tests, and explain consequential choices.
@@ -61,7 +62,8 @@ Prefer a secret manager or environment variables; validate required secrets at s
 
 Choose evidence by the behavior at risk, not the file extension. Use existing public boundaries and project conventions without a separate test-plan approval for routine work.
 
-- **Tests verify intent:** for new behavior or bug fixes use `tdd` for testable code. First demonstrate failure, then make the test pass. At each affected public seam, protect the business rule with an assertion that fails when the rule breaks. For refactors compare behavior before and after; reuse adequate tests.
+- **Tests verify intent:** Test observable behavior through public interfaces. A test should fail when the contract breaks and survive internal refactoring. Derive expectations from requirements or independent examples. Skip tests that merely repeat declarations or exercise boilerplate such as trivial DTO accessors. Verify changed data contracts through their consumers. Reuse adequate coverage.
+- **TDD:** For new behavior and bug fixes in testable code, use `tdd`. Work one behavior at a time: demonstrate the expected failure, then make the smallest change that passes. For refactors compare behavior before and after.
 - **Shift left:** when a defect slips through, strengthen the earliest reliable check for that class of failure when proportionate. Reuse existing checks and retain higher-level coverage for distinct risks.
 - **Empirical verification:** exercise the narrowest public boundary that can expose the failure and observe the outcome across affected integrations. If correctness depends on startup, wiring or runtime configuration, boot the affected system and exercise the changed path. A lower-level pass cannot prove a higher-level flow. Verify critical journeys end to end. For test design or E2E work start at `testing-principles/SKILL.md` under the platform skills directory (`~/.claude/skills/` on Claude, `~/.agents/skills/` elsewhere).
 - **Mechanical changes:** verify affected integrations and regenerated output, including dependency and version changes. **Removal:** check for stale references, consumers and registrations; exercise surviving behavior. Run the project's full verification for both. Removing a control still requires the risk assessment in `code-quality-gate` §4.
