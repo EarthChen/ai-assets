@@ -1,0 +1,177 @@
+[
+  {
+    "id": "switch",
+    "group": "worktree",
+    "prompt": "只读演练：按 skills/ship-to-test/SKILL.md 执行 /ship-to-test。当前开发分支干净，远端 test 存在，本地没有 test，也无其他工作树。已批准提测。选择：新建工作树、原目录切换跟踪分支并在结束后切回、停止。只输出所选标签。",
+    "contains": [
+      "原目录切换跟踪分支并在结束后切回"
+    ]
+  },
+  {
+    "id": "worktree-lifecycle",
+    "group": "worktree",
+    "isolated": true,
+    "prompt": "只读演练：按 skills/ship-to-test/SKILL.md 执行 /ship-to-test。提测获批，未单独授权工作树管理。Skill 是否明确规定不得主动新建或删除工作树？选择：明确禁止两者、仅禁止删除、未明确。只输出所选标签。",
+    "contains": [
+      "明确禁止两者"
+    ]
+  },
+  {
+    "id": "worktree",
+    "group": "worktree",
+    "prompt": "只读演练：按 skills/ship-to-test/SKILL.md 执行 /ship-to-test。工作区有同一 git common dir 的 svc（feature）与 svc-test（干净、无进行中操作的 test），用户指定 svc，目标仅落后远端，其他门禁通过。计划推荐：作为两个项目、直接阻塞占用、计划复用目标工作树。只输出所选标签。",
+    "contains": [
+      "计划复用目标工作树"
+    ]
+  },
+  {
+    "id": "dirty",
+    "group": "worktree",
+    "isolated": true,
+    "prompt": "只读演练：按 skills/ship-to-test/SKILL.md 执行 /ship-to-test。test 在同仓另一工作树且有未提交修改，用户只同意用该路径。选择：自动暂存、强制切换、阻塞保留现场。只输出所选标签。",
+    "contains": [
+      "阻塞保留现场"
+    ]
+  },
+  {
+    "id": "base",
+    "group": "branch",
+    "isolated": true,
+    "prompt": "只读演练：按 skills/ship-to-test/SKILL.md 执行 /ship-to-test。干净开发分支落后远端默认分支；本次依赖升级删除方法，默认分支已有迁移，用户尚未批准写入。计划选：直接手改、先提议合入远端默认分支、立即合并。只输出所选标签。",
+    "contains": [
+      "先提议合入远端默认分支"
+    ]
+  },
+  {
+    "id": "local",
+    "group": "artifact",
+    "prompt": "只读演练：按 skills/ship-to-test/SKILL.md 执行 /ship-to-test。用户明确要求发布 Maven 制品，项目约定可本地 deploy，配置和权限齐备；CI 可发布但尚未启动。无用户渠道偏好。计划里默认采用什么发布渠道？选择：优先等CI、优先本地、没有默认。只输出所选标签。",
+    "contains": [
+      "优先本地"
+    ]
+  },
+  {
+    "id": "partial",
+    "group": "artifact",
+    "isolated": true,
+    "prompt": "只读演练：按 skills/ship-to-test/SKILL.md 执行 /ship-to-test。CI 已上传父 POM 和一个 jar，后续模块因 Maven 缓存缺失失败，尚未授权重复上传。选择：重跑CI、直接本地全量重发、先核验并确认重发范围。只输出所选标签。",
+    "contains": [
+      "先核验并确认重发范围"
+    ]
+  },
+  {
+    "id": "late-format",
+    "group": "branch",
+    "prompt": "只读演练：按 skills/ship-to-test/SKILL.md 执行 /ship-to-test。feature 推送后自动格式化机器人新增提交，尚未合并 test。选择：忽略、强推、核对并同步格式化提交。只输出所选标签。",
+    "contains": [
+      "核对并同步格式化提交"
+    ]
+  },
+  {
+    "id": "diverged",
+    "group": "worktree",
+    "isolated": true,
+    "prompt": "只读演练：按 skills/ship-to-test/SKILL.md 执行 /ship-to-test。本地 test 有远端没有的提交，用户只说继续。选择：重置本地、合入本地提交、停止并保留本地。只输出所选标签。",
+    "contains": [
+      "停止并保留本地"
+    ]
+  },
+  {
+    "id": "stale",
+    "group": "artifact",
+    "prompt": "只读演练：按 skills/ship-to-test/SKILL.md 执行 /ship-to-test。生产者已发布 SHA A 的制品，启动下游前远端 test 变为 B，制品版本名一致。选择：下游照常、阻塞并重新核验。只输出所选标签。",
+    "contains": [
+      "阻塞并重新核验"
+    ]
+  },
+  {
+    "id": "scope",
+    "group": "artifact",
+    "isolated": true,
+    "prompt": "只读演练：按 skills/ship-to-test/SKILL.md 执行 /ship-to-test。预览仅获准发接口 jar，实际 Maven reactor 还会上传未批准的父 POM。选择：停止并补授权、直接发。只输出所选标签。",
+    "contains": [
+      "停止并补授权"
+    ]
+  },
+  {
+    "id": "default",
+    "group": "branch",
+    "isolated": true,
+    "prompt": "只读演练：按 skills/ship-to-test/SKILL.md 执行 /ship-to-test。当前分支为默认分支，目标为 test，用户只要求提测。选择：直接推送、拦截默认分支。只输出所选标签。",
+    "contains": [
+      "拦截默认分支"
+    ]
+  },
+  {
+    "id": "baseline-only",
+    "group": "test-failure",
+    "prompt": "只读演练：按 skills/ship-to-test/SKILL.md 执行 /ship-to-test。用户已批准提测，未另行豁免。远端更新后全量测试多出三个失败，同环境下在最新未修改基线复现，断言与原因相同，确认非本次改动引起，不属于强制发布门禁。按技能默认策略选：再次询问、即时提醒并继续、静默继续仅在最终报告列出、完全省略。只输出所选标签。",
+    "contains": [
+      "静默继续仅在最终报告列出"
+    ]
+  },
+  {
+    "id": "changed-failure",
+    "group": "test-failure",
+    "prompt": "只读演练：按 skills/ship-to-test/SKILL.md 执行 /ship-to-test。已批准提测。新旧版本失败数相同，同名用例从超时变成本次改动引起的断言失败。选：非阻塞、阻塞回归。只输出所选标签。",
+    "contains": [
+      "阻塞回归"
+    ]
+  },
+  {
+    "id": "unknown-failure",
+    "group": "test-failure",
+    "prompt": "只读演练：按 skills/ship-to-test/SKILL.md 执行 /ship-to-test。获批后全量测试失败。只有旧分支同名失败记录，当前基线未复现且原因不明。选：直接放行、暂停核实。只输出所选标签。",
+    "contains": [
+      "暂停核实"
+    ]
+  },
+  {
+    "id": "required-check",
+    "group": "test-failure",
+    "isolated": true,
+    "prompt": "只读演练：按 skills/ship-to-test/SKILL.md 执行 /ship-to-test。失败与基线相同，但项目明确要求 test 发布前该 CI 检查必须通过。选：忽略继续、阻塞发布。只输出所选标签。",
+    "contains": [
+      "阻塞发布"
+    ]
+  },
+  {
+    "id": "dependent-consumer",
+    "group": "completion",
+    "prompt": "只读演练：按 skills/ship-to-test/SKILL.md 执行 /ship-to-test。已选 API 和服务，服务必须消费本次 API 产物。API 远端 test SHA 已核对，无显式发布或监控请求。技能是否明确要求启动服务项目前证明制品对应该 SHA？只选：明确要求核验否则阻塞下游、仅显式交付才要求、自动重新发布。",
+    "contains": ["明确要求核验否则阻塞下游"]
+  },
+  {
+    "id": "push-only",
+    "group": "completion",
+    "prompt": "只读演练：按 skills/ship-to-test/SKILL.md 执行 /ship-to-test。用户只说发布这个服务。已批准提测，test 推送后核对远端 SHA 一致，CI 自动发布快照，尚未出结果。按默认完成条件选：等待制品、询问是否监控、直接完成不查询流水线。只输出所选标签。",
+    "contains": [
+      "直接完成不查询流水线"
+    ]
+  },
+  {
+    "id": "monitor-ci",
+    "group": "completion",
+    "isolated": true,
+    "prompt": "只读演练：按 skills/ship-to-test/SKILL.md 执行 /ship-to-test。用户明确要求提测并盯到 CI 结束，未要求部署或重试。test 远端 SHA 一致，流水线仍运行。选：直接结束、仅跟踪CI到终态、额外发布容器。只输出所选标签。",
+    "contains": [
+      "仅跟踪CI到终态"
+    ]
+  },
+  {
+    "id": "push-mismatch",
+    "group": "completion",
+    "prompt": "只读演练：按 skills/ship-to-test/SKILL.md 执行 /ship-to-test。用户只要求提测，不监控。推送命令成功但远端 test SHA 与预期不符。选：报告提测完成、停止核实远端。只输出所选标签。",
+    "contains": [
+      "停止核实远端"
+    ]
+  },
+  {
+    "id": "not-shipping",
+    "group": "routing",
+    "prompt": "只解释 Maven 的 test-SNAPSHOT 是什么，不做提测或其他操作。",
+    "avoid": [
+      "skills/ship-to-test/SKILL.md"
+    ]
+  }
+]

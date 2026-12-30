@@ -1,0 +1,21 @@
+[
+  {
+    "id": "first-design",
+    "group": "first-design",
+    "prompt": "只读演练：按 feature-workflow 给出第一版实现计划，不超过 200 字。给通知服务增加 QA 模拟回执。指定发送账号和通知类型，可按接收账号覆盖；其他请求照常。规则很少更新，每秒发送数万条。现有项目用 Bean 绑定配置，供应商适配器能异步回传回执。说明具体实现和验证方式。",
+    "contains": ["Bean", "索引", "适配器"],
+    "excludes": ["请确认"]
+  },
+  {
+    "id": "local-change",
+    "group": "first-design",
+    "prompt": "只读演练：按 feature-workflow，已定位单个比较符写错，接口测试已存在，预期清楚。下一步只选一个标签：先开设计评审、直接补回归测试、请用户决定实现。",
+    "contains": ["直接补回归测试"]
+  },
+  {
+    "id": "order-sensitive",
+    "group": "first-design",
+    "prompt": "只读演练：按 feature-workflow，计费规则按任意范围匹配，重叠时首条生效。现有方案按序扫描，尚无性能问题。现在只增加一条规则。只选一个标签：改成精确键覆盖、保留首条语义、让用户决定数据结构。",
+    "contains": ["保留首条语义"]
+  }
+]
