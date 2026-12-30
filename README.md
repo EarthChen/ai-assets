@@ -4,7 +4,7 @@
 
 > 维护与部署见 [CONTRIBUTING.md](CONTRIBUTING.md)。自研指令的改前基线、对照测试和验收场景见 [指令行为回归](docs/instruction-checks.md)。
 
-自研指令 A/B 评测：改前执行 `uv run eval_instructions.py snapshot <新目录>`，改后执行 `uv run eval_instructions.py compare <同一目录>`。目录放在仓库外。对照阶段会通过 Rex 启动真实 pi 模型会话，默认最多并发 2 个。
+自研指令 A/B 评测：先用 `uv run eval_instructions.py plan --suite <文件> --group <组名>` 预览会话数。修改前用相同选择参数执行 `snapshot <仓库外新目录>`，改后执行 `compare <同一目录>`。每组通过 Rex 启动两个真实 pi 会话，并发上限 2。按题选择、独立复核和冻结依赖见[评测说明](docs/instruction-checks.md)。
 
 ## 支持平台
 

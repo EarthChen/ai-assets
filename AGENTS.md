@@ -26,7 +26,7 @@ pnpm docs:build           # after installing site dependencies
 ## Rules
 
 - Edit sources, not `_dist/`. After changing `global-instructions.md`, `rules/` or `mcp.json`, rebuild, inspect generated changes and run pytest. The golden test compares a fresh build with the working tree. Include new source files alongside generated changes.
-- **Before changing self-owned agent behavior** (including this file, global instructions, rules, skills, agents and references), follow [paired instruction checks](docs/instruction-checks.md). Freeze the relevant suite with `uv run eval_instructions.py snapshot <dir>` before editing; run `uv run eval_instructions.py compare <dir>` afterwards. Require an observed target gain and no protected regression; a successful exit alone is not evidence of improvement.
+- **Before changing self-owned agent behavior** (including this file, global instructions, rules, skills, agents and references), follow [paired instruction checks](docs/instruction-checks.md). Use `uv run eval_instructions.py plan` to select the smallest set covering the target and affected safeguards. Group compatible answers; isolate routing, context and authorization checks. Expand only for wider impact or uncertain results. Freeze that selection with `snapshot <dir>` before editing; run `compare <dir>` afterwards. Require an observed target gain and no protected regression; a successful exit alone is not evidence of improvement.
 - Skills and agents bypass build. Reload in the consuming platform and distinguish installed behavior from isolated source checks.
 - Obtain approval before writing under `~`. Both `install` and running `install.py` without a subcommand deploy assets. Rebuilding alone does not refresh deployed copies.
 

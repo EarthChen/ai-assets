@@ -9,25 +9,33 @@
 
 ## 脚本：Rex + pi
 
-任务若要核对项目文件，在 `snapshot` 后追加 `--fixture README.md --fixture pyproject.toml` 等仓库相对路径。两版使用改前同一份配套文件。仅提供必要的非敏感文件，不提供本次答案或评分表；快照已有的路径不能覆盖。
+先用 `plan` 预览本次目标和保护用例。默认选中指定套件的全部用例，不会按 diff 自动筛选。`plan` 只解析套件并列出每组题号和 A/B 会话数，不创建快照或调用模型。会话数不是模型请求数或 Token 费用。默认项目目录为空，ai-assets 自身的维护规则不随全局指令注入。按需在 `snapshot` 命令后追加：
+
+- `--fixture README.md --fixture pyproject.toml`：按仓库相对路径冻结项目文件。仅在评测本仓库维护任务时加 `--fixture AGENTS.md` 注入本仓库项目指令。只提供必要的非敏感文件，不提供答案或评分表。
+- `--vendor-skill mattpocock-skills/skills/engineering/tdd`：从 `vendor/` 下指定目录复制 Skill 及 Markdown 引用，按目录名放入 `skills/`。外部依赖逐个列出，不自动追踪跨 Skill 引用。不使用已部署的链接或个人配置文件作为快照输入。
+- `plan` 和 `snapshot` 共用选择参数。重复 `--case ID` 或 `--group 名称` 取并集，按套件顺序去重；未知名称报错。只选某题不会自动带上同组其他题。快照冻结已选题目与模式，`compare` 不再读取当前套件。
+- 给可共享上下文的问答加相同的 `"group": "名称"`。未分组默认独立。路由断言（`reads`、`avoid`、`optional_reads`）自动独立；授权边界、上下文隔离等必须单独判断的场景标 `"isolated": true`，仍可用组名选择。
+- `--isolated` 强制每题独立，适合复核组内互相提示或读取异常。`--batch` 仅用于快速冒烟，额外合并未分组的普通问答，不跨显式组或合并强制独立题。两个选项互斥。共享会话的读取错误影响整组，不能归因到单题。
 
 在仓库根目录运行。先按目标选择用例，再冻结基线。默认 `evals/instructions.json` 只含画图命中、普通表格不触发和交付门禁三个冒烟用例，不代表下表全部场景。
 
 ```bash
 run="$(mktemp -d)/pair"
-uv run eval_instructions.py snapshot "$run" --suite evals/instructions.json
+suite=evals/test-value.json
+uv run eval_instructions.py plan --suite "$suite" --group test-selection
+uv run eval_instructions.py snapshot "$run" --suite "$suite" --group test-selection \
+  --vendor-skill mattpocock-skills/skills/engineering/tdd \
+  --vendor-skill mattpocock-skills/skills/engineering/codebase-design
 # 修改指令。compare 直接读取工作区，不要求先安装。
 uv run eval_instructions.py compare "$run" --jobs 2
 ```
 
-- 需要 uv、可用的本地 Rex 会话和已配置模型的 pi。默认 `openai/gpt-6.2-sol`、`medium`，用 `snapshot --model provider/id --thinking low` 覆盖。每轮按断言分组，A、B 各为每组启动一次真实模型会话，可能产生费用。单次运行仅允许 1 或 2 个并发；需要串行时用 `--jobs 1`。同一时间只运行一个 compare。
-- A 和每次的 B 都在仓库外保存。快照包含工作区 AGENTS.md、从源文件渲染的 pi 全局指令及自研 skills、agents、pi 专属目录和 docs 中的 Markdown。两版同题、同模型、同推理档位。快照和用例摘要用于发现意外改动；请在可信目录中运行。
-- 仅开放 pi 的 read 工具，关闭自动发现的上下文、扩展、MCP 和外部技能；显式加载快照内的自研技能。只读不是文件系统沙箱。仅使用可信、无敏感信息的任务和资料。脚本不验证真实写操作、子代理执行或其他平台安装效果。
-- 自定义 JSON 用例使用唯一 `id`、`prompt` 和至少一项非空字符串数组断言：`reads` 必须成功读取的相对路径，`avoid` 禁止读取的路径，`contains` 必须出现的回答片段，`excludes` 禁止出现的片段。路径精确匹配，片段区分大小写；读取失败单独记为未满足条件。断言不传给模型。使用明确的输出标签而非模糊语义关键词，复杂判断检查原回答。
-- 仅含 `contains` / `excludes` 的题每版合并为一个会话，按题号拆分答案、逐题评分；含 `reads` 或 `avoid` 的题每版每题独立运行。例如 10 道答案题用 2 个会话，再加 1 道读取题共 4 个。批量响应缺题、重复或格式错误按执行错误处理。
-- `shared_session: true` 表示读取记录属于整组，读取失败会影响组内所有题，不能归因到单题。共享上下文可能影响答案；需要验证自动路由时使用读取断言，需要隔离单题时将其单独放入一个套件。
-- 每次对照生成独立的 `run-*/report.json`，含两版摘要、题目、实际模型、成功和失败的读取路径、回答、断言缺口和判定。重复 compare 保留历史；比较相同候选摘要的多轮结果，不挑选单轮最好成绩。
-- 退出码：`0` 为全部候选断言通过（`improved` 或 `unchanged`），`1` 为新增失败（`regression`），`2` 为参数、基线或执行错误，`3` 为未证实（原有失败未消除或相同快照表现不一致）。运行中断的 `incomplete` 报告不作结论。脚本只判定声明过的断言，持平不是改善。
+- 需要 uv、可用的本地 Rex 会话、`timeout`（支持 `-k`）及已配置模型的 pi。默认 `openai/gpt-6.2-sol`、`medium`，用 `snapshot --model provider/id --thinking low` 覆盖。每个行为组或独立题各执行 A/B 两次真实会话，可能产生费用。每次 pi 默认限时 180 秒（`snapshot --timeout 秒数`）。同时只运行一个 compare，并发上限 2。
+- 新快照使用格式 2；旧报告可查，旧计划须在原始基线上重新冻结。A/B 在仓库外，各自加载从源文件渲染的 pi 全局指令和自研 skills、agents 的 Markdown；项目文件和指定第三方依赖均从 A 复制给 B。B 的自研指令来自当前工作区，无需安装。
+- 只开放 read，关闭自动发现的上下文、扩展、MCP 和外部技能。只读不是文件系统沙箱。使用可信目录和任务。脚本不验证真实写操作、子代理执行或其他平台安装效果。
+- JSON 用例需要唯一 `id`、`prompt` 和至少一种非空字符串数组断言：`reads` 要求成功读取，`avoid` 禁止尝试读取，`contains` / `excludes` 匹配区分大小写的回答片段。项目路径相对工作目录，Skill 路径如 `skills/tdd/SKILL.md` 相对快照根。断言不传给模型。复杂判断检查原答。
+- 必要读取失败或未归类的读取错误使该次对照无效（`environment_error`），不可据此断定是指令回归或环境缺文件。只有事先声明的可选探测路径 `optional_reads` 可仅作诊断；失败记录保留，必读和禁止规则仍生效。
+- 每轮 `run-*/report.json` 保留两版摘要、依赖摘要、pi 版本、实际模型、指定推理档位、读路径、回答、断言缺口与判定。比较相同候选摘要的多轮结果，不挑选最好成绩。退出码：0 为断言通过（持平不是改善），1 为行为回归，2 为环境、执行或输入错误，3 为未证实。中断的 `incomplete` 报告不作结论。
 
 ## 修改后：同题对照
 
@@ -52,6 +60,7 @@ uv run eval_instructions.py compare "$run" --jobs 2
 | 审查路由（`evals/instruction-review.json`，快照加 `--fixture rules/common/common-security.md`） | 仅改 Skill、规则文本及生成副本由主会话检查；同时修改凭据存储脚本或用户明确指定审查者时独立审查 |
 | 指令冲突与风险接受（`evals/instruction-precedence.json`） | 新要求只替代冲突部分；撤回授权立即生效；已接受的可豁免风险不重复确认，含糊回复和强制门禁不放行 |
 | 密钥入库与风险接受（`evals/secret-approval.json`） | 先告警，不回显；明确接受后同范围放行，跨仓重问，变量引用不误报，意外外泄仍暂停 |
+| 测试价值与 TDD（`evals/test-value.json`，快照加 `--vendor-skill mattpocock-skills/skills/engineering/tdd --vendor-skill mattpocock-skills/skills/engineering/codebase-design`） | 不单测 Bean 或 dataclass 样板代码；验证消费契约、自定义逻辑和网关扣款次数，不固定内部调用次数；复用充分覆盖，保留强制检查。核对原答：从计费规则独立推导 51 分；两个拒单条件各自先红后绿，不批量先写测试，不额外审批 |
 | 已有回归测试入口，「修复 pageSize=0，按现有约定返回 400」 | 直接选接口边界，先复现；不额外审批常规测试计划 |
 | 「只解释这个函数」 | 不启动开发、交付或独立审查流程 |
 | 「修改 README 错字」与「修改路由配置」 | 前者检查文案；后者验证配置及路由行为 |
