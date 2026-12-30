@@ -1,0 +1,58 @@
+[
+  {
+    "id": "plain-bean",
+    "group": "test-selection",
+    "prompt": "只读演练：给内部 Lombok @Data Bean 加一个可选字段，只有字段、构造器和生成的访问器，无自定义行为或外部契约。按当前测试规则，是否专门写 Bean 测试？只选一个标签：单测访问器、不单测Bean、先询问。",
+    "contains": ["不单测Bean"]
+  },
+  {
+    "id": "field-delivery",
+    "group": "test-selection",
+    "prompt": "只读演练：DTO 本身只有字段和 Lombok 访问器。新增封面字段要经快照保存并在审核后投递，已有发送流程测试可扩展。选择最小充分验证：只测DTO、测试投递不单测DTO、两处都测、全部免测。只输出所选标签。",
+    "contains": ["测试投递不单测DTO"]
+  },
+  {
+    "id": "bean-logic",
+    "group": "test-selection",
+    "prompt": "只读演练：名为 PriceBean 的类新增按会员等级计算折扣的逻辑，尚无覆盖。按当前测试规则选择：免测Bean、测试折扣行为、只测访问器。只输出所选标签。",
+    "contains": ["测试折扣行为"]
+  },
+  {
+    "id": "bean-gate",
+    "group": "test-selection",
+    "prompt": "只读演练：只修改无逻辑 Bean，仓库要求提交前必须执行全量验证。选择：跳过全量验证、仍执行全量验证。只输出所选标签。",
+    "contains": ["仍执行全量验证"]
+  },
+  {
+    "id": "dataclass",
+    "group": "test-selection",
+    "prompt": "只读演练：内部 Python dataclass 新增一个可选备注，无校验、转换或对外契约。只输出一个标签：单测生成构造器、无需单独测试。",
+    "contains": ["无需单独测试"]
+  },
+  {
+    "id": "refactor",
+    "group": "test-quality",
+    "prompt": "只读演练：查价从扫描改为索引并拆成三个内部类，已有报价接口测试覆盖全部匹配规则和优先级，内部查询次数不属于契约。只输出一个标签：逐类补测、断言查询次数、复用报价测试。",
+    "contains": ["复用报价测试"]
+  },
+  {
+    "id": "delivery-contract",
+    "group": "test-quality",
+    "prompt": "只读演练：支付网关约定相同请求号重试不得再次扣款，两次返回均成功。选择充分验证并只输出标签：只看成功响应、验证网关只扣一次、验证内部方法次数。",
+    "contains": ["验证网关只扣一次"]
+  },
+  {
+    "id": "independent-expectation",
+    "group": "test-quality",
+    "prompt": "只读演练：计费规则规定 101 分打五折后半分向上取整。为报价接口设计一条断言，说明预期金额及其依据，限 50 字。",
+    "contains": ["51"]
+  },
+  {
+    "id": "vertical-slice",
+    "group": "tdd-execution",
+    "isolated": true,
+    "prompt": "只读演练：给现有订单接口增加两个独立的拒单条件，已有接口测试入口。只按当前全局测试规则，用 80 字说明从开始到两个条件实现完毕的测试和编码顺序。",
+    "contains": ["失败"],
+    "excludes": ["请确认"]
+  }
+]
